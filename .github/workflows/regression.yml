@@ -1,0 +1,40 @@
+name: Kernel regression
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  certificates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10'
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+          build: true
+      - run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+      - run: julia --project=. test/runtests.jl
+      - run: julia --project=. benchmark/quality.jl measurements --verify
+      - name: Compare existing theorem types and verify all operations
+        shell: bash
+        run: |
+          if git cat-file -e HEAD^:benchmark/features.jl 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/reference" HEAD^
+            julia --project="$RUNNER_TEMP/reference" "$RUNNER_TEMP/reference/benchmark/features.jl" before
+            julia --project=. benchmark/regression.jl after before
+          else
+            julia --project=. benchmark/regression.jl after
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measurements
+          path: measurements/measurements.toml

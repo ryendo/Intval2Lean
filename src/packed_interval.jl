@@ -29,6 +29,11 @@ function packed_grid(A::AbstractMatrix{T}) where {T<:Union{Integer,Tuple{Integer
     big(1), max(-big(lmin),big(hmax))
 end
 
+function scaled_endpoints(A,i,j,scale)
+    l,h = packed_endpoints(A[i,j])
+    numerator(l)*div(scale,denominator(l)),numerator(h)*div(scale,denominator(h))
+end
+
 # The source literal uses narrow unsigned fields, with the cap as an offset.
 # Hex concatenation avoids repeatedly shifting an ever-growing accumulator.
 function endpoint_row(A, i, scale, cap, digits, score_digits, profile)
@@ -36,9 +41,9 @@ function endpoint_row(A, i, scale, cap, digits, score_digits, profile)
     slo, shi = IOBuffer(), IOBuffer()
     nlo, nhi = IOBuffer(), IOBuffer()
     for j in reverse(axes(A,2))
-        l, h = packed_endpoints(A[i,j])
+        l, h = scaled_endpoints(A,i,j,scale)
         for (v, buf, wide, neg) in ((l,lo,slo,nlo),(h,hi,shi,nhi))
-            z = numerator(v)*div(scale,denominator(v)) + cap
+            z = v + cap
             s = string(z; base=16, pad=digits)
             print(buf,s)
             if score_digits > 0
@@ -105,7 +110,7 @@ function packed_parameters(A,B,C)
     dc, mc = packed_grid(C)
     da *= div(dc,gcd(dc,da*db))  # The product grid must also contain the submitted result.
     a,d,c = numerator(ma*da), numerator(mb*db), numerator(mc*da*db)
-    M = max(n*a*d,c)
+    M = max(n*a*d,c,d)
     # A guard bit and enough payload for [-M,M] shifted to [0,2M].
     wide = cld(ndigits(2M;base=2)+1,4)
     w = 4wide-1
@@ -116,10 +121,10 @@ end
 
 packed_digits(cap) = cld(ndigits(2cap;base=2),4)
 
-function emit_config(io, parameters; visibility="private ")
+function emit_config(io, parameters; visibility="private ", literal=lean_hex, checked_ones="by decide +kernel")
     (;n,p,a,d,c,M,w,ones) = parameters
-    println(io,"$(visibility)def cfg : Config $n $p := ⟨$w, $(lean_hex(a)), $(lean_hex(d)), $(lean_hex(c)), $(lean_hex(M)), $(lean_hex(ones)),")
-    println(io,"  by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩")
+    println(io,"$(visibility)def cfg : Config $n $p := ⟨$w, $(lean_hex(a)), $(lean_hex(d)), $(lean_hex(c)), $(lean_hex(M)), $(literal(ones)),")
+    println(io,"  by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, $checked_ones⟩")
 end
 
 function emit_right(io, B, k, t)
@@ -142,6 +147,8 @@ function packed_conclusion(io,da,db)
     println(io,"  enclosed cfg right rows (by decide +kernel) (by decide +kernel) X Y")
 end
 
+const PACKED_HEARTBEATS = 4_000_000
+
 function packed_header(io,name,imports,depth)
     for mod in imports
         println(io,"import ",mod)
@@ -149,6 +156,7 @@ function packed_header(io,name,imports,depth)
     println(io,"\nnamespace Intval2Lean.Generated.Case_$name")
     println(io,"open Intval2Lean.RadixProduct (Rows)\nopen Intval2Lean.PackedInterval")
     println(io,"set_option maxRecDepth ", max(1024, 4depth+256))
+    println(io,"set_option maxHeartbeats ",PACKED_HEARTBEATS)
 end
 
 function packed_interval_product(A,B,C,name)
@@ -171,6 +179,109 @@ end
 struct ProductFiles
     directory::String
     modules::Vector{String}
+    root::String
+    family::Symbol
+    payloads::String
+end
+
+function payload_hash(directory)
+    io=IOBuffer()
+    for file in readdir(directory)
+        endswith(file,".a7") || endswith(file,".bin") || continue
+        println(io,file," ",bytes2hex(open(sha256,joinpath(directory,file))))
+    end
+    bytes2hex(sha256(take!(io)))
+end
+
+function ProductFiles(directory,modules,root,family)
+    path=joinpath(directory,"payloads.sha256")
+    digest=isfile(path) ? strip(read(path,String)) : payload_hash(directory)
+    ProductFiles(directory,modules,root,family,digest)
+end
+
+function ProductFiles(directory::AbstractString,modules::Vector{String};family=:product)
+    isempty(modules) && throw(ArgumentError("empty generated module index"))
+    ProductFiles(directory,modules,last(modules),family)
+end
+
+function write_module_index(directory,modules;channel_scale=nothing)
+    write(joinpath(directory,"payloads.sha256"),payload_hash(directory),"\n")
+    open(joinpath(directory,"modules.txt"),"w") do io
+        foreach(mod->println(io,mod),modules)
+    end
+    open(joinpath(directory,"root-module.txt"),"w") do io
+        println(io,last(modules))
+        isnothing(channel_scale) ? println(io,"product") : println(io,"channel_bounds\n",channel_scale)
+    end
+end
+
+const CASE_PREFIX = "Intval2LeanCase_"
+
+function bundle_target(f::ProductFiles;name=nothing,family=f.family)
+    mods = f.modules
+    !isempty(mods) && allunique(mods) &&
+        all(m -> occursin(r"\AIntval2LeanCase_[A-Za-z][A-Za-z0-9_]*\z",m),mods) ||
+        throw(ArgumentError("invalid generated module index"))
+    index = joinpath(f.directory,"modules.txt")
+    isfile(index) && readlines(index) != mods && throw(ArgumentError("the generated module index has changed"))
+    present = Set(first(splitext(file)) for file in readdir(f.directory)
+                  if startswith(file,CASE_PREFIX) && endswith(file,".lean"))
+    Set(mods) == present || throw(ArgumentError("module index does not match the generated Lean files"))
+    seen, imported = Set{String}(), Set{String}()
+    for mod in mods
+        open(joinpath(f.directory,mod*".lean")) do io
+            for line in eachline(io)
+                isempty(strip(line)) && continue
+                startswith(line,"import ") || break
+                for dep in split(line)[2:end]
+                    startswith(dep,CASE_PREFIX) || continue
+                    dep in seen || throw(ArgumentError("missing or out-of-order dependency $dep of $mod"))
+                    push!(imported,dep)
+                end
+            end
+        end
+        push!(seen,mod)
+    end
+    root = last(mods)
+    root == f.root && setdiff(seen,imported) == Set([root]) && all(m->startswith(m,root),mods) ||
+        throw(ArgumentError("the module index must assemble exactly one final case"))
+    isnothing(name) || root == CASE_PREFIX*checked_name(name) ||
+        throw(ArgumentError("unexpected final case module $root"))
+    scale = bundle_channel_scale(f.directory,root)
+    actual = isnothing(scale) ? :product : :channel_bounds
+    f.family in (:auto,actual) && family in (:auto,actual) ||
+        throw(ArgumentError("unexpected theorem family $actual for $root"))
+    root,scale
+end
+
+function bundle_channel_scale(directory,root)
+    meta = joinpath(directory,"root-module.txt")
+    if isfile(meta)
+        lines = readlines(meta)
+        lines == [root,"product"] && return nothing
+        length(lines)==3 && lines[1]==root && lines[2]=="channel_bounds" &&
+            occursin(r"\A[1-9][0-9]*\z",lines[3]) && return lines[3]
+        throw(ArgumentError("invalid final theorem description"))
+    end
+    # Earlier generators wrote only modules.txt. Their separate margins theorem
+    # states its exact grid denominator directly on the public declaration line.
+    open(joinpath(directory,root*".lean")) do io
+        for line in eachline(io)
+            startswith(line,"theorem result (i : Fin ") || continue
+            m = match(r"PackedSeparable\.low .*?/\(4\*([1-9][0-9]*)\)",line)
+            isnothing(m) || return String(m.captures[1])
+        end
+        nothing
+    end
+end
+
+"""Reopen a generated certificate. Use name and family (:product or :channel_bounds)
+to require a particular public theorem."""
+function ProductFiles(directory::AbstractString;name=nothing,family=:auto)
+    dest = abspath(directory)
+    files = ProductFiles(dest,readlines(joinpath(dest,"modules.txt"));family)
+    root,scale = bundle_target(files;name)
+    ProductFiles(dest,files.modules,root,isnothing(scale) ? :product : :channel_bounds)
 end
 
 # Keep both the depth of the final list expression and the size of each literal bounded.
@@ -186,6 +297,14 @@ function write_packed_product(directory::AbstractString,A::AbstractMatrix,B::Abs
     checked_name(name)
     rows_per_module > 0 || throw(ArgumentError("rows_per_module must be positive"))
     t = packed_parameters(A,B,C)
+    assemble_packed_product(directory,name,rows_per_module,t,"Intval2Lean.PackedInterval",
+        io -> emit_config(io,t;visibility=""),
+        (io,k) -> emit_right(io,B,k,t),
+        (io,i) -> emit_pair(io,A,C,i,t))
+end
+
+function assemble_packed_product(directory,name,rows_per_module,t,config_import,
+                                 write_config,write_right,write_pair)
     (;m,n,p,da,db) = t
     dest = abspath(directory)
     ispath(dest) && throw(ArgumentError("output directory already exists: $dest"))
@@ -203,9 +322,7 @@ function write_packed_product(directory::AbstractString,A::AbstractMatrix,B::Abs
             push!(modules,mod)
             mod
         end
-        cfg = emit("Config",["Intval2Lean.PackedInterval"]) do io
-            emit_config(io,t; visibility="")
-        end
+        cfg = emit(write_config,"Config",[config_import])
         function groups(emit_row,count,parent,label,item,ty)
             chunks, refs = String[],String[]
             for (g,ix) in enumerate(Iterators.partition(1:count,rows_per_module))
@@ -221,23 +338,56 @@ function write_packed_product(directory::AbstractString,A::AbstractMatrix,B::Abs
             end
             chunks,join_row_groups(refs)
         end
-        rights, rt = groups((io,k)->emit_right(io,B,k,t),n,cfg,"RightGroup","r","RightRow $p cfg.d cfg.base")
+        rights, rt = groups(write_right,n,cfg,"RightGroup","r","RightRow $p cfg.d cfg.base")
         right = emit("Right",rights) do io
             println(io,"def right : Rows $n (RightRow $p cfg.d cfg.base) := $rt")
         end
-        pairs, lt = groups((io,i)->emit_pair(io,A,C,i,t),m,right,"RowGroup","pair","CheckedRow cfg right")
+        pairs, lt = groups(write_pair,m,right,"RowGroup","pair","CheckedRow cfg right")
         emit("",pairs) do io
             println(io,"private def rows : Rows $m (CheckedRow cfg right) := $lt")
             packed_conclusion(io,da,db)
             println(io,"#intval2lean_check result\n#print axioms result")
         end
+        write_module_index(tmp,modules)
         mv(tmp,dest)
     end
     ProductFiles(dest,modules)
 end
 
-"""Compile every certificate module from source, then check the assembled product theorem."""
-function verify(f::ProductFiles; lake="lake",project=dirname(@__DIR__))
+function verify_checkpoint(f::ProductFiles,root,scale,checkpoint::AbstractString;lake,project,
+                           python="python3",native_word::Bool=false,replay::Bool=false,
+                           jobs=nothing,memory_mib=nothing,reserve_mib=nothing,cpu_hours=nothing,
+                           wall_hours=nothing,disk_gib=nothing,timeout=nothing,stop_after=nothing)
+    Sys.islinux() || throw(ArgumentError("checkpointed verification requires Linux"))
+    lake_path = Sys.which(lake)
+    isnothing(lake_path) && throw(ArgumentError("Lake executable not found: $lake"))
+    runner = joinpath(dirname(@__DIR__),"benchmark","check_bundle.py")
+    command = String[python,runner,abspath(f.directory),abspath(checkpoint),"--project",abspath(project),
+        "--lake",abspath(lake_path),"--root-module",root,"--expect-family",
+        isnothing(scale) ? "product" : "channel_bounds","--require-complete"]
+    native_word && push!(command,"--native-word")
+    replay || push!(command,"--build-only")
+    # Unspecified limits use the same defaults as the command-line runner.
+    limits = (;jobs,memory_mib,reserve_mib,cpu_hours,wall_hours,disk_gib,timeout,stop_after)
+    for (key,value) in pairs(limits)
+        isnothing(value) || append!(command,("--"*replace(string(key),'_'=>'-'),string(value)))
+    end
+    run(Cmd(command))
+    true
+end
+
+"""Compile every source and check the public theorem and its axioms. On Linux,
+pass checkpoint="path" for resumable checks and replay=true to additionally
+require independent leanchecker replay of every module."""
+function verify(f::ProductFiles; lake="lake",project=dirname(@__DIR__),name=nothing,family=f.family,
+                checkpoint=nothing,expected=nothing,options...)
+    root,scale = bundle_target(f;name,family)
+    if !isnothing(expected)
+        isnothing(scale) && isnothing(checkpoint) || throw(ArgumentError("use a direct product replay for endpoint checks"))
+    end
+    payload_hash(f.directory)==f.payloads || error("certificate payloads have changed")
+    isnothing(checkpoint) || return verify_checkpoint(f,root,scale,checkpoint;lake,project,options...)
+    isempty(options) || throw(ArgumentError("checkpointed verification options require a checkpoint directory"))
     mktempdir() do compiled
         # Resolve the pinned toolchain once. Put freshly built certificate modules
         # first, including when a previous bundle used the same module names.
@@ -252,10 +402,28 @@ function verify(f::ProductFiles; lake="lake",project=dirname(@__DIR__))
         for mod in f.modules
             src = joinpath(f.directory,mod*".lean")
             obj = joinpath(compiled,mod*".olean")
-            cmd = `$lean -DwarningAsError=true -R $(f.directory) -o $obj $src`
+            cmd = `$lean -DwarningAsError=true -DmaxHeartbeats=$PACKED_HEARTBEATS -R $(f.directory) -o $obj $src`
             proc = run(ignorestatus(addenv(Cmd(cmd;dir=project),env)))
             success(proc) || error("Lean rejected certificate module $mod (exit $(proc.exitcode))")
         end
+        # Check the public declaration in a fresh importer. A genuine theorem
+        # in a coarse submodule, or an unrelated root declaration, cannot pass.
+        audit = joinpath(compiled,"VerifyBundle.lean")
+        open(audit,"w") do io
+            println(io,"import Intval2Lean.Audit\nimport ",root)
+            println(io,"namespace Intval2Lean.Generated.Case_",chopprefix(root,CASE_PREFIX))
+            if isnothing(scale)
+                isnothing(expected) || endpoint_checks(io,expected)
+                println(io,"example (X : Family inputA) (Y : Family inputB) : Encloses output (X.val * Y.val) := result X Y")
+            else
+                println(io,"example : ∀ i j, (output i j).lo ≤ (PackedSeparable.low (fun t => channel t i j) : ℚ) / (4 * ",scale,
+                        ") ∧ (PackedSeparable.high (fun t => channel t i j) : ℚ) / (4 * ",scale,") ≤ (output i j).hi := result")
+            end
+            println(io,"#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_",chopprefix(root,CASE_PREFIX))
+        end
+        cmd = `$lean -DwarningAsError=true -DmaxHeartbeats=$PACKED_HEARTBEATS $audit`
+        proc = run(ignorestatus(addenv(Cmd(cmd;dir=project),env)))
+        success(proc) || error("Lean rejected the public theorem in $root (exit $(proc.exitcode))")
     end
     true
 end

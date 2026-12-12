@@ -1,4 +1,5 @@
 import Intval2Lean.RadixProduct
+import Intval2Lean.LiteralDot
 import Mathlib.Data.List.OfFn
 
 namespace Intval2Lean.RadixProduct
@@ -17,10 +18,6 @@ theorem Rows.collect {n α} (r : Rows n α) : List.ofFn r.atFin = r.data := by
 def horner (b : ℤ) : List ℤ → ℤ
   | [] => 0
   | x::xs => x + b*horner b xs
-
-def dot : List ℤ → List ℤ → ℤ
-  | x::xs,y::ys => x*y + dot xs ys
-  | _,_ => 0
 
 theorem pack_list_eq {n} (b : ℤ) (f : Fin n → ℤ) :
     pack b f = horner b (List.ofFn f) := by

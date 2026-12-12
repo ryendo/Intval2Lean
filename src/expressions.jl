@@ -1,5 +1,6 @@
 # Translate Julia syntax as inert data. No macro expansion, eval, user callbacks, or Lean snippets.
 function expression_ast(term,vars,domains)
+    term isa Bool && throw(ArgumentError("Boolean expression literal"))
     term isa Endpoint && return "(.const $(rat(Q(term))))"
     if term isa Symbol
         i=findfirst(==(term),vars)
@@ -96,19 +97,42 @@ function derivative_proof(expr,inputs::NamedTuple,result;wrt=first(keys(inputs))
 end
 
 """Certify all entries of a Jacobian. Rows correspond to expressions and columns to NamedTuple order."""
-jacobian_proof(exprs::AbstractVector,inputs::NamedTuple,result::AbstractMatrix;name="jacobian",depth=12) =
-    partials_proof(exprs,inputs,result,name,depth,false)
+jacobian_proof(exprs::AbstractVector,inputs::NamedTuple,result::AbstractMatrix;name="jacobian",depth=12,components=true) =
+    partials_proof(exprs,inputs,result,name,depth,false,components)
 
-function partials_proof(exprs,inputs,result,name,depth,gradient)
+function partials_proof(exprs,inputs,result,name,depth,gradient,components)
     size(result)==(length(exprs),length(inputs)) && !isempty(result) || throw(DimensionMismatch("Jacobian shape must match expressions and variables"))
     checked_name(name)
     depth isa Integer && depth>=0 || throw(ArgumentError("Taylor depth must be nonnegative"))
     m,n=size(result)
     io=IOBuffer()
-    println(io,"import Intval2Lean.Calculus\n\nnamespace Intval2Lean.Generated.Case_$name\nopen LeanCert.Core LeanCert.Engine Intval2Lean.Functions")
+    println(io,"import Intval2Lean.Calculus\nimport Mathlib.Tactic.FinCases\n\nnamespace Intval2Lean.Generated.Case_$name\nopen LeanCert.Core LeanCert.Engine Intval2Lean.Functions")
     expression_env(io,inputs)
-    for (i,expr) in enumerate(exprs)
-        expression_formula(io,"formula$i",expr,inputs,depth)
+    vars=collect(keys(inputs))
+    domains=Tuple{Symbol,String}[]
+    asts=[expression_ast(e,vars,domains) for e in exprs]
+    # The cache belongs to this domain, variable order and Taylor depth only.
+    counts=Dict{String,Int}()
+    function visit(e)
+        e isa Expr || return
+        text=expression_ast(e,vars,Tuple{Symbol,String}[])
+        counts[text]=get(counts,text,0)+1
+        foreach(visit,e.args[2:end])
+    end
+    foreach(visit,exprs)
+    refs=Pair{String,String}[]
+    share(text)=foldr((r,s)->replace(s,r),refs;init=text)
+    for text in sort!(collect(keys(counts));by=t->(length(t),t))
+        counts[text]>1 || continue
+        label="shared$(length(refs)+1)"
+        println(io,"private def $label : LeanCert.Core.Expr := ",share(text))
+        push!(refs,text=>label)
+    end
+    for (i,ast) in enumerate(asts)
+        println(io,"def formula$i : LeanCert.Core.Expr := ",share(ast))
+    end
+    for (i,(kind,arg)) in enumerate(unique(domains))
+        println(io,"private theorem domain$i : domainOK .$kind $(share(arg)) inputs $depth := by decide +kernel")
     end
     println(io,"def formulas : Fin $m → LeanCert.Core.Expr := ",vec(["formula$i" for i in 1:m]))
     boxes=boxmatrix(result)
@@ -119,12 +143,25 @@ function partials_proof(exprs,inputs,result,name,depth,gradient)
         boxesdef(io,"output",boxes)
         binders="(i : Fin $m) (j : Fin $n)"; expr="(formulas i)"; box="output i j"; indices="i j"
     end
-    println(io,"private theorem checked : ∀ $binders, derivativeCovered $expr inputs j.val $depth ($box) = true := by decide +kernel")
+    signatures=[(asts[i],Tuple(boxes[i,:])) for i in 1:m]
+    if allunique(signatures)
+        println(io,"private theorem checked : ∀ $binders, derivativeCovered $expr inputs j.val $depth ($box) = true := by decide +kernel")
+    else
+        firsts=[findfirst(==(sig),signatures) for sig in signatures]
+        for i in unique(firsts)
+            println(io,"private theorem row$i : ∀ j : Fin $n, derivativeCovered formula$i inputs j.val $depth (output $(i-1) j) = true := by decide +kernel")
+        end
+        println(io,"private theorem checked : ∀ $binders, derivativeCovered $expr inputs j.val $depth ($box) = true := by")
+        println(io,"  intro i\n  fin_cases i")
+        foreach(k->println(io,"  · exact row$k"),firsts)
+    end
+    println(io,"theorem differentiable (x : Nat → ℝ) (hx : envMem x inputs) $binders :")
+    println(io,"    HasDerivAt (Expr.evalAlong $expr x j.val) (deriv (Expr.evalAlong $expr x j.val) (x j.val)) (x j.val) := (partial_mem (checked $indices) hx).1")
     println(io,"theorem result (x : Nat → ℝ) (hx : envMem x inputs) $binders :")
     println(io,"    ($box).Holds (deriv (Expr.evalAlong $expr x j.val) (x j.val)) := (partial_mem (checked $indices) hx).2")
     ns="_root_.Intval2Lean.Generated.Case_$name"
     # Preserve the component API, including differentiability, from older generated modules.
-    for j in 1:n,i in 1:m
+    for j in (components ? (1:n) : (1:0)),i in 1:m
         k=(j-1)*m+i
         at=gradient ? "$(j-1)" : "$(i-1) $(j-1)"
         println(io,"abbrev D$k.inputs := $ns.inputs\nabbrev D$k.formula := $ns.formula$i\nabbrev D$k.output := $ns.output $at")
@@ -134,8 +171,8 @@ function partials_proof(exprs,inputs,result,name,depth,gradient)
     end
     finish_artifact(io,gradient ? :gradient : :jacobian,gradient ? Base.vec(boxes) : boxes,name)
 end
-function gradient_proof(expr,inputs::NamedTuple,result::AbstractVector;name="gradient",depth=12)
-    partials_proof([expr],inputs,reshape(result,1,:),name,depth,true)
+function gradient_proof(expr,inputs::NamedTuple,result::AbstractVector;name="gradient",depth=12,components=true)
+    partials_proof([expr],inputs,reshape(result,1,:),name,depth,true,components)
 end
 
 """Certify a polynomial by Horner's rule. Coefficients are ordered constant term first

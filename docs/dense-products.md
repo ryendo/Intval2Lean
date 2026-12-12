@@ -141,3 +141,123 @@ julia --project=. benchmark/center_quality.jl
 julia --project=. benchmark/interval_reference.jl 32 64 128 256 512 1024
 python3 benchmark/dense_replay.py /tmp/ia --method ia-packed --orders 64 128 --regimes medium --timeout 175 --memory-mib 2800
 ```
+
+## Certifying the intervals returned by a dense Julia product
+
+Let $A,B$ be the supplied interval matrices and let $C$ contain the endpoints returned by `C = A * B`. The exported theorem is
+
+$$
+  \forall X\in A,\;\forall Y\in B,\;\forall i,j,\qquad
+  C^-_{ij}\leq (XY)_{ij}\leq C^+_{ij}.
+$$
+
+The alternative `write_separable_product` certificate uses a dyadic grid for its witnesses. For an interval with integer grid endpoints $[l,h]$, set
+
+$$
+m=l+h,\qquad d=|h|-|l|,\qquad e=|l|+|h|,\qquad r=h-l .
+$$
+
+Apply these four functions entrywise to the outward-rounded inputs. Julia proposes the integer matrices
+
+$$
+P=m(A)m(B),\qquad Q=d(A)d(B),\qquad
+S=e(A)r(B),\qquad T=r(A)e(B).
+$$
+
+Here juxtaposition denotes ordinary matrix multiplication. If $D$ is the product of the two input grid denominators, Lean proves that every product entry lies between the corresponding entries of $(P+Q-S-T)/(4D)$ and $(P+Q+S+T)/(4D)$. It checks both inequalities against the inward-rounded $C$. Exact rational corrections recover the caller’s original input and output endpoints in the final theorem. [Four-product inequality](../Intval2Lean/SeparableProduct.lean) · [Packed checks](../Intval2Lean/PackedSeparable.lean) · [Exact endpoint reconstruction](../Intval2Lean/DirectedGrid.lean)
+
+```julia
+using IntervalArithmetic, Intval2Lean
+
+A = [interval(-0.5, 0.25) interval(0.125, 0.5)]
+B = reshape([interval(1, 2), interval(0.5, 1)], 2, 1)
+C = A * B
+mktempdir() do dir
+    channels = joinpath(dir, "channels")
+    write_product_channels(channels, A, B, C; bits=14)
+    files = write_separable_product(joinpath(dir, "proof"), A, B, C; bits=14, channels)
+    verify(files)
+end
+```
+
+### Checking several inner coefficients in one integer multiplication
+
+`write_convolution_product(directory, A, B, C)` uses the same four-product bound. For a block of $K$ inner indices and an integer radix $q$, the generator packs the left coefficients in forward order and the right coefficients in reverse order within each column. For example, when $K=2$ one left word and two right columns are
+
+$$
+U=x_0+x_1q,\qquad
+V=y_{10}+y_{00}q+y_{11}q^2+y_{01}q^3.
+$$
+
+The coefficients of $q$ and $q^3$ in their formal product are $x_0y_{00}+x_1y_{10}$ and $x_0y_{01}+x_1y_{11}$. Across all blocks, the middle coefficient for column $j$ is the exact dot product for that column. Coefficients can have either sign. Lean verifies a bound $H$ for their absolute values and checks $2H<q$. Adding $H$ to every coefficient makes each a valid base-$q$ digit. Shifts and a mask then select all column results at once. The right factor’s packed blocks are shared across all output rows. The public conclusion still refers to the exact input and output endpoints. [Convolution identity](../Intval2Lean/SignedConvolution.lean) · [Selection of output digits](../Intval2Lean/ConvolutionMask.lean)
+
+```julia
+# Use the same 1×2 and 2×1 inputs defined above.
+mktempdir() do dir
+    files = product_proof(A, B, C; name="DenseProduct", directory=joinpath(dir, "proof"),
+                          bits=14, block_size=2)
+    verify(ProductFiles(files.directory; name="DenseProduct", family=:product))
+end
+```
+
+With directory output, the default `backend=:auto` switches to exact packed interval products if the internally generated four-product bound does not fit in $C$ or the dyadic or binary64 integer grid is insufficient. For example, $[-1,1]\cdot[-1,1]=[-1,1]$, while the four-product bound gives $[-2,2]$. Both backends check the same submitted $C$. Use `backend=:convolution` to require this specific method. Passing `channels=...` likewise requires the supplied channel witnesses to pass.
+
+The default convolution block size is the greatest common divisor of four and the inner dimension. A custom block size must divide the inner dimension. Verification cost depends on the number of blocks and the bit lengths of their packed integers.
+
+For the seeded order-10,000 case, the dense Julia product took **126.07 s**. The output file stores 100,000,000 pairs of binary64 endpoints (1.60 GB). Preparing four candidate integer products and checking their two margins numerically took **191.53 s**. All entries passed this numerical comparison. Kernel verification of the supplied output is measured separately. The input seed, interval width and operation agree with the order-10,000 formula benchmark above.
+
+The [Julia example](../examples/random-dense-product.jl) samples two dense matrices, computes `C = A * B`, then calls `product_proof(A,B,C)` and `verify` with a persistent checkpoint. Run it on Linux with a fresh output directory. The first argument sets the matrix order.
+
+```sh
+julia --project=. examples/random-dense-product.jl 32 run-32
+julia --project=. examples/random-dense-product.jl 10000 run-10000
+```
+
+For the measured benchmark, the following commands also save the original Julia inputs and output so that you can compare every endpoint after serialization, reuse the numerical witnesses or verify a rectangular selection at full inner dimension. Use new output paths.
+
+```sh
+julia --project=. benchmark/explicit_dense.jl generate run 10000
+julia --project=. benchmark/explicit_dense.jl channels run 10000 channels
+julia --project=. benchmark/explicit_dense.jl verify-panel run 10000 9831 1 123 8 panel
+julia --project=. benchmark/explicit_dense.jl prepare-full run 10000 channels certificate
+python3 benchmark/audit_convolution.py certificate run --shape 10000 10000 10000 --channels channels --transforms
+python3 benchmark/check_bundle.py certificate checkpoints --build-only --native-word --memory-mib 11264
+```
+
+The readback command decodes the certificate and compares both endpoints at every position with the saved Julia arrays. For an order-$n$ square product this compares $6n^2$ rational endpoint values across $A$, $B$ and $C$. The Lean build checks the four integer products, the two enclosure inequalities at every position and the transfer to the original endpoints. A client with the compiled certificate on its Lean search path can apply the resulting theorem to any two real matrices satisfying the input bounds.
+
+```lean
+import Intval2LeanCase_NumericalProduct
+open Intval2Lean Intval2Lean.Generated.Case_NumericalProduct
+
+example (X Y : Matrix (Fin 10000) (Fin 10000) ℝ)
+    (hX : Encloses inputA X) (hY : Encloses inputB Y) (i j : Fin 10000) :
+    ((output i j).lo : ℝ) ≤ (X * Y) i j ∧
+    (X * Y) i j ≤ ((output i j).hi : ℝ) :=
+  result ⟨X, hX⟩ ⟨Y, hY⟩ i j
+```
+
+### Resume a kernel check
+
+On Linux with Python 3.11 or later, pass a separate checkpoint directory to Julia. The first call compiles the bundle and checks the type and axiom dependencies of its public theorem. The second resumes from the saved objects and requires independent kernel replay of every module.
+
+```julia
+files = ProductFiles("certificate"; name="NumericalProduct", family=:product)
+verify(files; checkpoint="checkpoints", native_word=true)
+verify(files; checkpoint="checkpoints", native_word=true, replay=true)
+```
+
+Julia accepts the runner limits as keyword arguments, for example `jobs=1`, `memory_mib=6144`, `cpu_hours=4` and `timeout=600` seconds per stage. An incomplete run raises an error and preserves the checkpoint. Start with a new local checkpoint when verifying a bundle from another source. A resumed run reuses its own records of completed checks. With `native_word=true`, use the same option when resuming so the compiler plugin fingerprint matches.
+
+The same runner is also available from the repository root.
+
+```sh
+lake build
+python3 benchmark/check_bundle.py certificate checkpoints --native-word
+```
+
+Packed modules set Lean’s per-declaration `maxHeartbeats` limit to 4,000,000. In the order-10,000 certificate, the default limit of 200,000 stopped the elaboration of output row 1,245. Both Julia and the checkpoint runner apply the higher limit to existing bundles as well. To reproduce a source check directly with Lean, pass `-DmaxHeartbeats=4000000`. Independent kernel replay and the runner’s CPU, wall-time and memory limits are separate from this setting.
+
+The runner compiles each module and replays its proof with `leanchecker`. The optional `--native-word` flag compiles the package’s binary-word reader with the system C compiler. This speeds up reading certificate data during elaboration. The independent replay uses the ordinary kernel. The runner imports the saved final module in a separate Lean file and audits the fully qualified theorem. Use `--root-module Intval2LeanCase_MyProduct --expect-family product` to require the intended final case and its full matrix-product statement. Its axiom report is saved in the audit log.
+
+Add `--build-only` to finish source compilation and the final axiom audit first. A second run without this flag replays the existing objects independently. For a pilot, add `--stop-after 3` to process up to three additional modules in the selected stage. Each checkpoint records hashes of the generated source, sidecars, imported modules, their local theorem sources and the compiled artifact. A change to an input invalidates the affected module and its dependents. Progress and cumulative worker CPU time appear in `checkpoints/status.json`. Set `--jobs`, `--memory-mib`, `--cpu-hours`, `--disk-gib` and `--timeout` to choose worker count, aggregate worker RSS, total worker CPU time, combined bundle and checkpoint size, and the wall-time limit per stage. Use `--wall-hours` for a per-invocation wall-time limit and `--reserve-mib` to keep memory available for other processes. On normal exit or interruption the runner charges the CPU time measured by Linux. If the runner is killed before it can record a worker’s final usage, the next invocation charges that worker’s outstanding CPU reservation. A complete source build reports `"status": "built"`. A completed independent replay reports `"status": "verified"`.

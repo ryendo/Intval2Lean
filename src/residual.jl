@@ -2,8 +2,13 @@
 struct ResidualCertificate{R<:AbstractMatrix,X<:AbstractMatrix}
     preconditioner::R
     center::X
-    radius::Q
-    function ResidualCertificate(R::AbstractMatrix,X::AbstractMatrix,r::Endpoint)
+    radius::Union{Q,Vector{Q}}
+    function ResidualCertificate(R::AbstractMatrix,X::AbstractMatrix,r::Union{Endpoint,AbstractVector})
+        if r isa AbstractVector
+            length(r)==size(X,1) || throw(DimensionMismatch("one radius per row"))
+            all(t->isfinite(t) && t>=0,r) || throw(ArgumentError("invalid row radii"))
+            return new{typeof(R),typeof(X)}(R,X,Q.(collect(r)))
+        end
         isfinite(r) && r>=0 || throw(ArgumentError("expected a finite nonnegative residual radius"))
         new{typeof(R),typeof(X)}(R,X,Q(r))
     end
@@ -119,9 +124,18 @@ function residual_formalize(A,B,S,name,cert;identity_numerator=false)
     xc,hxc=productproof!(b,xp,c)
     e,he=entryproof!(b,:sub,ar,xc)
     err=maximum(magnitude,leafvalues(b,e))
-    errorbox=leaf!(b,m,n,Bounds(-err,err))
-    _,herr=inclusion!(b,e,errorbox)
-    _,hout=entryproof!(b,:add,xp,leaf!(b,m,n,Bounds(-radius,radius)),s)
+    if isnothing(cert) && err>radius*(1-q)
+        out=QuadMatrix(b.nodes,s)
+        radius=[minimum((out[i,j].hi-out[i,j].lo)/2 for j in 1:n) for i in 1:m]
+    end
+    if radius isa AbstractVector
+        rowboxes=model!(b,[Bounds(-r,r) for r in radius,j in 1:n])
+        _,hout=entryproof!(b,:add,xp,rowboxes,s)
+    else
+        errorbox=leaf!(b,m,n,Bounds(-err,err))
+        _,herr=inclusion!(b,e,errorbox)
+        _,hout=entryproof!(b,:add,xp,leaf!(b,m,n,Bounds(-radius,radius)),s)
+    end
     io=IOBuffer()
     if identity_numerator
         ident,hident=identityproof!(b,n)
@@ -137,7 +151,11 @@ function residual_formalize(A,B,S,name,cert;identity_numerator=false)
     println(io,"  have hc := $hc _ _ B.property hr\n  have ha := $har _ _ A.property hr\n  have hxc := $hxc _ _ hx hc")
     println(io,"  have hz : Encloses b$defect (1-B.val*R) := fun i j => $hdef i j _ _ ($hi i j) (hc i j)")
     println(io,"  have he : Encloses b$e (A.val*R-X*(B.val*R)) := fun i j => $he i j _ _ (ha i j) (hxc i j)")
-    println(io,"  exact finish_residual (err:=$(lit(Bounds(-err,err)))) (radius:=$(lit(Bounds(-radius,radius)))) (q:=$(rat(q))) (r:=$(rat(radius))) (e:=$(rat(err))) A B R X hx hz $hcap ($herr _ he) $hout (by decide +kernel)")
+    if radius isa AbstractVector
+        println(io,"  exact finish_rows (q:=$(rat(q))) (radius:=b$rowboxes) A B R X hx $(vec(rat.(radius))) hz $hcap he $hout (by decide +kernel)")
+    else
+        println(io,"  exact finish_residual (err:=$(lit(Bounds(-err,err)))) (radius:=$(lit(Bounds(-radius,radius)))) (q:=$(rat(q))) (r:=$(rat(radius))) (e:=$(rat(err))) A B R X hx hz $hcap ($herr _ he) $hout (by decide +kernel)")
+    end
     println(io,"#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_$name")
-    Formalization(:rdiv,QuadMatrix(b.nodes,s),String(take!(io)))
+    generated(:rdiv,QuadMatrix(b.nodes,s),String(take!(io)))
 end

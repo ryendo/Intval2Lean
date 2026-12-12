@@ -113,11 +113,11 @@ theorem point_norm {n} (v : Fin n → ℚ) (q : ℚ) (h : ∑ i, (v i)^2 = q) :
 def subtractMargin {n} (p : Boxes n n) (q : ℚ) : Boxes n n :=
   fun i j => errorBox (p i j) (if i=j then q else 0)
 
-theorem pd_of_margin {n} {p : Boxes n n} (q : ℚ) (hq : 0 < q) (T : Rats n n) (d : Fin n → ℚ)
+theorem ldl_margin {n} {p : Boxes n n} (q : ℚ) (T : Rats n n) (d : Fin n → ℚ)
     (ok : LDLCheck (subtractMargin p q) T d) {A : Reals n n}
-    (ha : Encloses p A) (symm : A.IsHermitian) : A.PosDef := by
+    (ha : Encloses p A) (symm : A.IsHermitian) : (A - (q : ℝ) • 1).PosSemidef := by
+  rw [Matrix.smul_one_eq_diagonal]
   let D : Reals n n := Matrix.diagonal fun _ => (q:ℝ)
-  have pos : D.PosDef := Matrix.PosDef.diagonal fun _ => by exact_mod_cast hq
   have he : Encloses (subtractMargin p q) (A-D) := by
     intro i j
     have mem := ha i j
@@ -126,7 +126,18 @@ theorem pd_of_margin {n} {p : Boxes n n} (q : ℚ) (hq : 0 < q) (T : Rats n n) (
       simpa [subtractMargin,errorBox,Box.Holds,D] using
         And.intro (sub_le_sub_right mem.1 (q:ℝ)) (sub_le_sub_right mem.2 (q:ℝ))
     · simpa [subtractMargin,errorBox,Box.Holds,D,Matrix.diagonal_apply,eq] using mem
-  have sem := ldl_psd T d ok he (symm.sub pos.isHermitian)
+  exact ldl_psd T d ok he (symm.sub (Matrix.isHermitian_diagonal _))
+
+theorem positive_of_margin {n} {A : Reals n n} (q : ℚ) (hq : 0 < q)
+    (sem : (A - (q : ℝ) • 1).PosSemidef) : A.PosDef := by
+  have pos : ((q : ℝ) • (1 : Reals n n)).PosDef := by
+    rw [Matrix.smul_one_eq_diagonal]
+    exact Matrix.PosDef.diagonal fun _ => by exact_mod_cast hq
   simpa using Matrix.PosDef.posSemidef_add sem pos
+
+theorem pd_of_margin {n} {p : Boxes n n} (q : ℚ) (hq : 0 < q) (T : Rats n n) (d : Fin n → ℚ)
+    (ok : LDLCheck (subtractMargin p q) T d) {A : Reals n n}
+    (ha : Encloses p A) (symm : A.IsHermitian) : A.PosDef :=
+  positive_of_margin q hq (ldl_margin q T d ok ha symm)
 
 end Intval2Lean.Quad

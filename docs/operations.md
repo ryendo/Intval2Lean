@@ -80,10 +80,12 @@ verify(product_proof(A,B,C; backend=:packed))
 | `inverse_proof(A,C)` | Regularity and enclosure of the Mathlib matrix inverse |
 | `solve_proof(A,B,X)` | Regularity and unique solution of AX=B for every input, with one or more right-hand sides |
 | `condition_proof(A,invbox,s; p, normA, normInv)` | Regularity and enclosure of the product of the two induced norms. Submit the inverse box and both norm enclosures. |
-| `pd_proof(A; margin=q)` | Mathlib positive definiteness for each symmetric member. The checker certifies A−qI positive semidefinite for the supplied strictly positive rational q. |
+| `pd_proof(A; margin=q)` | For every symmetric $X\in A$, `result` proves $X\succ0$ and `margin_result` proves $X-qI\succeq0$ for the supplied $q>0$. |
 | `psd_proof(A)` | Mathlib positive semidefiniteness for every **symmetric** member of the submitted real matrix family |
 | `indexed_eigen_proof(A,k,s; mass=B)` | The kth smallest real eigenvalue, with multiplicity, of a symmetric definite pencil. Omit `mass` for the ordinary problem. |
 | `eigen_proof(A,s)` | Real row-wise or global inclusion, 2×2 isolated real roots with `isolate=true`, or a global complex rectangle with `s::ComplexBox` for a real matrix |
+
+For a single real spectral interval, pass two endpoints as a tuple. For example, `eigen_proof(Diagonal([-1,1]), (-2,2))` proves that every real eigenvalue lies in $[-2,2]$. A single number specifies a point interval. To supply one interval per row, use a vector such as `[-1,1]` (two point intervals) or a tuple of boxes such as `((-2,-1),(1,2))`. In the row-wise case Lean proves inclusion in their union.
 
 For a diagonal definiteness check, Lean checks the lower endpoint and validity of each distinct diagonal interval. For dense symmetric members, row dominance is sufficient when the off-diagonal magnitude sum fits below the diagonal lower bound, after subtracting the requested margin for strict positivity. Other dense cases use the rational LDL certificate. [Definiteness lemmas](../Intval2Lean/Dominance.lean)
 
@@ -149,7 +151,9 @@ The lemma `Intval2Lean.Indexed.RankedEigenvalue.exists_eigenvector` gives a nonz
 |---|---|
 | `:ldl` | Dense rational signed factors of a lower bound on each shifted matrix. Julia accounts for interval error in the diagonal and changes basis when a nonzero off-diagonal pair has zero diagonal. Lean checks a right inverse, the residual's diagonal dominance, and the negative pivot budget. A separate factor proves strict positivity of the mass. Factor generation takes cubic arithmetic work and rational bit sizes may grow. |
 | `:counts` | Diagonal interval families with a positive diagonal mass, and symmetric tridiagonal families with that same mass structure. For a tridiagonal matrix, twice the largest off-diagonal magnitude bounds the lost diagonal margin. Equal consecutive coefficient pairs share a count, and a balanced tree adds counts for disjoint index sets. Symmetric CSC inputs with these patterns are recognized directly. |
-| `:auto` | Uses structured counts when available. If a tridiagonal count is inconclusive at order ≤64, tries dense factorization. An explicit `:ldl` permits dense elimination for larger sparse inputs when the caller has budgeted for it. |
+| `:sturm` | Exact scalar pivots for tridiagonal shifts. A zero pivot with a nonzero neighbor uses two signed squares. The middle rank of an odd constant-diagonal path also admits an alternating-coordinate certificate. |
+| `:sparse` | Sparse rational factors with explicit column supports. Lean checks the residual and an upper bound on the number of negative squares. A separate strictly positive margin certifies the mass. Fill-in and rational bit growth depend on the matrix. |
+| `:auto` | Uses structured counts and special cases where possible, then a sparse or dense factor. Mirrored intervals are intersected for symmetric members. The input definitions retain both original entries. |
 
 The tridiagonal comparison can be too coarse for tightly spaced eigenvalues. Dense interval residuals can also be inconclusive. Julia reports `ProofWitnessUnavailable` when a sufficient witness fails. Supply the original problem and bracket to verify any enclosure obtained from an external solver, including a VEIGS run. Intval2Lean implements its own certification methods for the numbered-eigenvalue problem described by Liu and Yanagisawa. [Upstream veigs](https://github.com/yuuka-math/veigs)
 

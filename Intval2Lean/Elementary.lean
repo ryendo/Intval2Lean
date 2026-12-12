@@ -12,7 +12,10 @@ theorem map_join {u v w z} {f} {a e : Boxes u w} {b g : Boxes u z}
   intro i j
   obtain ⟨i,rfl⟩ := finSumFinEquiv.surjective i
   obtain ⟨j,rfl⟩ := finSumFinEquiv.surjective j
-  cases i <;> cases j <;> simp only [join,Matrix.submatrix_apply,Equiv.symm_apply_apply,
-    Matrix.fromBlocks] <;> first | apply pa | apply pb | apply pc | apply pd
+  rcases i with i | i <;> rcases j with j | j
+  · simpa [join,Matrix.submatrix,Matrix.fromBlocks] using pa i j
+  · simpa [join,Matrix.submatrix,Matrix.fromBlocks] using pb i j
+  · simpa [join,Matrix.submatrix,Matrix.fromBlocks] using pc i j
+  · simpa [join,Matrix.submatrix,Matrix.fromBlocks] using pd i j
 
 end Intval2Lean.Quad

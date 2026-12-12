@@ -35,8 +35,11 @@ theorem join_holds {u v w z} {a b c d} {A : Reals u w} {B : Reals u z} {C : Real
   intro i j
   obtain ⟨i,rfl⟩ := finSumFinEquiv.surjective i
   obtain ⟨j,rfl⟩ := finSumFinEquiv.surjective j
-  cases i <;> cases j <;> simpa [join, Matrix.submatrix, Matrix.fromBlocks] using
-    (by first | apply ha | apply hb | apply hc | apply hd)
+  rcases i with i | i <;> rcases j with j | j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using ha i j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using hb i j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using hc i j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using hd i j
 
 theorem holds_parts {u v w z} {a : Boxes u w} {b : Boxes u z} {c : Boxes v w} {d : Boxes v z}
     {A : Reals (u+v) (w+z)} (h : Encloses (join a b c d) A) :
@@ -102,7 +105,11 @@ theorem entry_join {u v w z} {f : ℝ → ℝ → ℝ} {a e r : Boxes u w} {b g 
   intro i j
   obtain ⟨i,rfl⟩ := finSumFinEquiv.surjective i
   obtain ⟨j,rfl⟩ := finSumFinEquiv.surjective j
-  cases i <;> cases j <;> simp only [join, Matrix.submatrix_apply, Equiv.symm_apply_apply] <;> first | apply ha | apply hb | apply hc | apply hd
+  rcases i with i | i <;> rcases j with j | j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using ha i j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using hb i j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using hc i j
+  · simpa [join, Matrix.submatrix, Matrix.fromBlocks] using hd i j
 
 theorem entry_add {m n} (a b s : Box) (h : Box.AddOK a b s) :
     EntryCert (·+·) (fill (m:=m) (n:=n) a) (fill b) (fill s) :=

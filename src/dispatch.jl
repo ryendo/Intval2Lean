@@ -13,7 +13,7 @@ end
 function map_proof(op::Symbol,a::AbstractVector,others::AbstractVector...;result,kw...)
     result isa AbstractVector || throw(DimensionMismatch("expected a vector result"))
     p=map_proof(op,column(a),column.(others)...;result=column(result),kw...)
-    Formalization(op,Base.vec(p.result),p.source)
+    generated(op,Base.vec(p.result),p.source)
 end
 function formalize(op::Symbol,args...;result,kw...)
     isempty(args) && throw(ArgumentError("missing operand for $op"))

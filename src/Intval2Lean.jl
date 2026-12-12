@@ -5,14 +5,17 @@ import LinearAlgebra
 using LinearAlgebra: SingularException, Diagonal, svd
 using SparseArrays: SparseMatrixCSC, nzrange, rowvals, nonzeros, sparse
 using TOML
+using SHA: sha256
 
-export write_packed_product, ProductFiles
+export write_packed_product, write_bulk_packed_product, ProductFiles
+export directed_grid_product, write_directed_grid_product, write_product_channels, write_separable_product
+export write_convolution_product, write_panel_product, write_corrected_product
 export center_radius_product, write_center_radius_product
 export with_verifier, VerificationSession
 export sum_proof, difference_proof, product_proof, quotient_proof, eigen_proof, proof_info, read_claim, sparse_bounds, background_bounds
 export Formalization, formalize, write_lean, verify, Bounds, ProofWitnessUnavailable, UniformMatrix, TiledMatrix, ResidualCertificate
 
-export indexed_eigen_proof
+export indexed_eigen_proof, multiplicity_proof
 export pd_proof, psd_proof, condition_proof, scale_proof, operations, inverse_proof, solve_proof, transpose_proof, dot_proof, matvec_proof, outer_proof
 export ComplexBox, complex_proof
 export integral_proof, root_proof, expression_proof, polynomial_proof, derivative_proof, gradient_proof, jacobian_proof
@@ -50,18 +53,23 @@ struct ProofWitnessUnavailable <: Exception
 end
 Base.showerror(io::IO, e::ProofWitnessUnavailable) = print(io, e.reason)
 
-struct Formalization{T}
-    operation::Symbol
-    result::T
-    source::String
-end
-
+export with_checks, replay, product_plan, correction_work
+include("contract.jl")
 include("witnesses.jl")
 include("emit.jl")
 include("quadtree.jl")
 include("radix_product.jl")
 include("packed_interval.jl")
+include("bulk_rows.jl")
 include("center_radius.jl")
+include("directed_grid.jl")
+include("channel_products.jl")
+include("channel_bounds.jl")
+include("separable_dots.jl")
+include("separable_product.jl")
+include("convolution_words.jl")
+include("convolution_natural.jl")
+include("convolution_product.jl")
 include("spectral_rows.jl")
 include("diagonal.jl")
 include("residual.jl")
@@ -73,6 +81,7 @@ include("reductions.jl")
 include("geometry.jl")
 include("positivity.jl")
 include("indexed_eigen.jl")
+include("sparse_inertia.jl")
 include("indexed_diagonal.jl")
 include("band_norm.jl")
 include("operator_norm.jl")
@@ -83,6 +92,7 @@ include("complex.jl")
 include("derived.jl")
 include("dispatch.jl")
 include("session.jl")
+include("product_plan.jl")
 
 function boxmatrix(x, dims=nothing)
     x isa AbstractMatrix && !isempty(x) || throw(ArgumentError("expected a nonempty matrix"))
@@ -103,14 +113,22 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
     certificate isa ResidualCertificate && (op!==:rdiv || backend===:dense) &&
         throw(ArgumentError("a ResidualCertificate requires structured right division"))
     occursin(r"\A[A-Za-z][A-Za-z0-9_]*\z", name) || throw(ArgumentError("invalid theorem namespace"))
-    backend in (:auto,:dense,:quad,:palette,:radix,:packed,:center_radius) || throw(ArgumentError("unknown backend $backend"))
+    backend in (:auto,:dense,:quad,:palette,:radix,:packed,:center_radius,:directed_grid,:corrected,:panels) || throw(ArgumentError("unknown backend $backend"))
     if op === :mul && backend === :auto && isnothing(certificate) &&
             all(M -> M isa TiledMatrix, (input,only(others),result))
         proof = tiled_product_proof(input,only(others),result,name)
         isnothing(proof) || return proof
     end
+    if backend in (:panels,:corrected)
+        op===:mul && isnothing(certificate) || throw(ArgumentError("expected an unwitnessed matrix product"))
+        return backend===:corrected ? corrected_product(input,only(others),result,name) : panel_product(input,only(others),result,name)
+    end
+    if op===:mul && backend===:auto && isnothing(certificate) && all(dense_layout,(input,only(others),result))
+        plan=product_plan(input,only(others),result)
+        plan.split && return panel_product(input,only(others),result,name;plan)
+    end
     if backend===:radix || (op===:mul && backend===:auto && isnothing(certificate) &&
-            all(M->M isa StridedMatrix,(input,only(others),result)) && big(size(input,1))*size(input,2)*size(result,2)>=256)
+            all(dense_layout,(input,only(others),result)) && big(size(input,1))*size(input,2)*size(result,2)>=256)
         op===:mul && isnothing(certificate) || throw(ArgumentError("the radix backend accepts point products without an explicit term witness"))
         proof=radix_product(input,only(others),result,name)
         !isnothing(proof) && return proof
@@ -120,16 +138,19 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
         op === :mul && isnothing(certificate) || throw(ArgumentError("center-radius verification requires a product without a term witness"))
         return center_radius_product(input,only(others);name,result)
     end
+    if backend === :directed_grid
+        op === :mul && isnothing(certificate) || throw(ArgumentError("directed grid verification requires a matrix product without a term witness"))
+        return directed_grid_product(input,only(others),result;name)
+    end
     if backend === :packed
         op === :mul && isnothing(certificate) || throw(ArgumentError("packed verification requires a matrix product without a term witness"))
         return packed_interval_product(input,only(others),result,name)
     end
     if op === :mul && backend === :auto && isnothing(certificate) &&
-            all(M -> M isa StridedMatrix,(input,only(others),result)) &&
-            big(size(input,1))*size(input,2)*size(result,2) >= 512
+            all(dense_layout,(input,only(others),result)) && plan.packed
         return packed_interval_product(input,only(others),result,name)
     end
-    if op===:eigen && result isa Union{Bounds,Interval,BareInterval,ComplexBox}
+    if op===:eigen && result isa Union{Endpoint,Tuple{Endpoint,Endpoint},Bounds,Interval,BareInterval,ComplexBox}
         isnothing(certificate) && backend in (:auto,:quad) || throw(ArgumentError("global spectral bounds use the block checker"))
         return global_spectrum(input,result isa ComplexBox ? result : asbounds(result),name)
     end
@@ -211,19 +232,21 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
         emit_operation(io, op, a, b, s, certificate)
     end
     println(io, "#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_", name)
-    Formalization(op, s, String(take!(io)))
+    generated(op, s, String(take!(io)))
 end
 
 """Write a module containing the input, original result, witness and proof."""
-write_lean(path::AbstractString, f::Formalization) = (write(path,f.source); path)
+write_lean(path::AbstractString, f::Formalization; audit=false) = (write(path,audit ? audited_source(f) : f.source); path)
 
 """Bundle proofs for one Lean invocation. Each entry has its own namespace."""
-function write_lean(path::AbstractString, proofs::AbstractVector{<:Formalization})
+function write_lean(path::AbstractString, proofs::AbstractVector{<:Formalization};audit=false)
     isempty(proofs) && throw(ArgumentError("expected at least one formalization"))
     modules = map(proofs) do p
-        start=findfirst("namespace Intval2Lean.Generated.Case_",p.source)
-        prefix=p.source[1:prevind(p.source,first(start))]
-        (split(strip(prefix),'\n'),SubString(p.source,first(start)))
+        src=audit ? audited_source(p) : p.source
+        start=findfirst("namespace Intval2Lean.Generated.Case_",src)
+        isnothing(start) && throw(ArgumentError("missing case namespace"))
+        prefix=src[1:prevind(src,first(start))]
+        (split(strip(prefix),'\n'),SubString(src,first(start)))
     end
     open(path,"w") do io
         for header in unique(vcat(first.(modules)...))
@@ -238,12 +261,16 @@ end
 
 """Return true after the kernel checks a single proof or a batch in the pinned project."""
 function verify(proofs::Union{Formalization,AbstractVector{<:Formalization}};
-                lake="lake", project=dirname(@__DIR__))
+                lake="lake", project=dirname(@__DIR__),expected=nothing)
+    if !isnothing(expected)
+        proofs isa Formalization || throw(ArgumentError("use one product for an endpoint audit"))
+        proofs=check_endpoints(proofs,expected)
+    end
     mktempdir() do dir
-        src = write_lean(joinpath(dir, "Certificate.lean"), proofs)
+        src = write_lean(joinpath(dir, "Certificate.lean"), proofs;audit=true)
         run(Cmd(`$lake env lean -DwarningAsError=true $src`; dir=project))
     end
-    true
+    require_bound(proofs)
 end
 
 end

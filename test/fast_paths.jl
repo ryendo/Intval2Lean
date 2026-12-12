@@ -61,12 +61,23 @@ end
     mixed = Diagonal([Bounds(2+mod(i,3),5) for i in 1:65])
     diagonal = pd_proof(mixed; margin=2)
     coordinate = "example : (inputA 0 0).lo = 3 ∧ (inputA 2 2).lo = 2 ∧ (inputA 1 2).hi = 0 := by decide +kernel\n"
-    checked = replace(diagonal.source,"#intval2lean_check result"=>coordinate*"#intval2lean_check result")
     direct = pd_proof([4 1;1 3]; margin=1)
     fallback = pd_proof([2 3;3 6]; margin=1//4)
     @test proof_info(direct).checker == "Dominance"
     @test proof_info(fallback).checker == "Positivity"
-    @test verify([p,Formalization(:pd,true,checked),direct,fallback])
+    @test !occursin("theorem margin_result",p.source)
+    function use_margin(artifact,q)
+        client = """
+        example : margin = $q := by decide +kernel
+        example (A : Family inputA) (h : A.val.IsHermitian) :
+            (A.val - (margin : ℝ) • 1).PosSemidef := margin_result A h
+        """
+        with_checks(artifact,client)
+    end
+    @test verify([p,use_margin(with_checks(diagonal,coordinate),"2"),use_margin(direct,"1"),use_margin(fallback,"1/4")])
+    overstated = replace(direct.source,"def margin : ℚ := 1"=>"def margin : ℚ := 4")
+    @test overstated != direct.source
+    @test_throws ProcessFailedException verify(Formalization(:pd,true,overstated))
     forged = replace(diagonal.source,"DiagonalBound 2"=>"DiagonalBound 6")
     @test forged != diagonal.source
     @test_throws ProcessFailedException verify(Formalization(:pd,true,forged))

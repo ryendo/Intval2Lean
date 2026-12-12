@@ -103,23 +103,15 @@ private theorem shifted {A B T : Reals n n} {d : Fin n → ℝ} (ha : congruence
          ext i j
          by_cases h : i=j <;> simp [h]
 
-theorem ranked_of_inertia {A B : Reals n n} (ha : A.IsHermitian) (hb : B.PosDef)
-    (k : Fin n) (s : Box)
-    (hl : negIndex (A - (s.lo:ℝ) • B) ≤ k.val)
-    (hu : negIndex ((s.hi:ℝ) • B - A) ≤ n-1-k.val) : RankedEigenvalue A B k s := by
+/-- All shifts in a batch refer to the same sorted list, including ties. -/
+theorem ordered_pencil {A B : Reals n n} (ha : A.IsHermitian) (hb : B.PosDef) :
+    ∃ v : Fin n → ℝ, Monotone v ∧
+      (∀ t : ℝ, (A - t • B).det = B.det * ∏ i, (v i - t)) ∧
+      (∀ (k : Fin n) (q : ℚ), negIndex (A - (q:ℝ) • B) ≤ k.val → (q:ℝ) ≤ v k) ∧
+      (∀ (k : Fin n) (q : ℚ), negIndex ((q:ℝ) • B - A) ≤ n-1-k.val → v k ≤ (q:ℝ)) := by
   classical
   obtain ⟨T,d,ht,da,db⟩ := simultaneous ha hb
   let e := Tuple.sort d
-  have lo : {i | d i < (s.lo:ℝ)}.ncard ≤ k.val := by
-    rw [← neg_congruence _ T ht, shifted da db, neg_diagonal] at hl
-    simpa only [sub_neg] using hl
-  have up : {i | (s.hi:ℝ) < d i}.ncard ≤ n-1-k.val := by
-    have eq : congruence ((s.hi:ℝ) • B - A) T = diagonal (fun i => (s.hi:ℝ) - d i) := by
-      rw [← neg_sub A, congruence, Matrix.mul_neg, Matrix.neg_mul,
-        ← congruence, shifted da db, Matrix.diagonal_neg]
-      congr 1; funext i; simp
-    rw [← neg_congruence _ T ht, eq, neg_diagonal] at hu
-    simpa only [sub_neg] using hu
   have mono : Monotone (d ∘ e) := Tuple.monotone_sort d
   refine ⟨d ∘ e, mono, ?_, ?_, ?_⟩
   · intro t
@@ -130,15 +122,67 @@ theorem ranked_of_inertia {A B : Reals n n} (ha : A.IsHermitian) (hb : B.PosDef)
     change _ = B.det * ∏ i, (d (e i) - t)
     rw [perm, ← h]
     linear_combination -(A-t • B).det * b
-  · by_contra! h
-    have inj := Set.ncard_le_ncard_of_injOn (s:=Set.Iic k) (t:={i | d i < (s.lo:ℝ)})
+  · intro k q hl
+    have lo : {i | d i < (q:ℝ)}.ncard ≤ k.val := by
+      rw [← neg_congruence _ T ht, shifted da db, neg_diagonal] at hl
+      simpa only [sub_neg] using hl
+    by_contra! h
+    have inj := Set.ncard_le_ncard_of_injOn (s:=Set.Iic k) (t:={i | d i < (q:ℝ)})
       e (fun i hi => lt_of_le_of_lt (mono hi) h) e.injective.injOn
     rw [← Finset.coe_Iic, Set.ncard_coe_finset, Fin.card_Iic] at inj
     omega
-  · by_contra! h
-    have inj := Set.ncard_le_ncard_of_injOn (s:=Set.Ici k) (t:={i | (s.hi:ℝ) < d i})
+  · intro k q hu
+    have up : {i | (q:ℝ) < d i}.ncard ≤ n-1-k.val := by
+      have eq : congruence ((q:ℝ) • B - A) T = diagonal (fun i => (q:ℝ) - d i) := by
+        rw [← neg_sub A, congruence, Matrix.mul_neg, Matrix.neg_mul,
+          ← congruence, shifted da db, Matrix.diagonal_neg]
+        congr 1; funext i; simp
+      rw [← neg_congruence _ T ht, eq, neg_diagonal] at hu
+      simpa only [sub_neg] using hu
+    by_contra! h
+    have inj := Set.ncard_le_ncard_of_injOn (s:=Set.Ici k) (t:={i | (q:ℝ) < d i})
       e (fun i hi => lt_of_lt_of_le h (mono hi)) e.injective.injOn
     rw [← Finset.coe_Ici, Set.ncard_coe_finset, Fin.card_Ici] at inj
     omega
+
+theorem ranked_of_inertia {A B : Reals n n} (ha : A.IsHermitian) (hb : B.PosDef)
+    (k : Fin n) (s : Box)
+    (hl : negIndex (A - (s.lo:ℝ) • B) ≤ k.val)
+    (hu : negIndex ((s.hi:ℝ) • B - A) ≤ n-1-k.val) : RankedEigenvalue A B k s := by
+  obtain ⟨v,m,f,lower,upper⟩ := ordered_pencil ha hb
+  exact ⟨v,m,f,lower k _ hl,upper k _ hu⟩
+
+def IntervalCount (A B : Reals n n) (s : Box) (count : ℕ) : Prop :=
+  ∃ v : Fin n → ℝ, Monotone v ∧ (∀ t : ℝ, (A - t • B).det = B.det * ∏ i, (v i - t)) ∧
+    {i | s.Holds (v i)}.ncard = count
+
+theorem count_interval {A B : Reals n n} (ha : A.IsHermitian) (hb : B.PosDef)
+    (a b : Fin n) (s : Box) (l h : ℚ)
+    (hl : negIndex (A - (s.lo:ℝ) • B) ≤ a.val)
+    (hu : negIndex ((s.hi:ℝ) • B - A) ≤ n-1-b.val)
+    (below : a.val = 0 ∨ (l < s.lo ∧ negIndex ((l:ℝ) • B - A) ≤ n-a.val))
+    (above : b.val+1 = n ∨ (s.hi < h ∧ negIndex (A - (h:ℝ) • B) ≤ b.val+1)) :
+    IntervalCount A B s (b.val+1-a.val) := by
+  obtain ⟨v,m,f,lower,upper⟩ := ordered_pencil ha hb
+  refine ⟨v,m,f,?_⟩
+  have eq : {i | s.Holds (v i)} = Set.Icc a b := by
+    ext i
+    constructor
+    · intro hi
+      change s.Holds (v i) at hi
+      constructor
+      · by_contra! bad
+        rcases below with z | ⟨gap,c⟩
+        · omega
+        have bound := upper i l (by omega)
+        exact (not_lt_of_ge hi.1) (bound.trans_lt (by exact_mod_cast gap))
+      · by_contra! bad
+        rcases above with z | ⟨gap,c⟩
+        · omega
+        have bound := lower i h (by omega)
+        exact (not_lt_of_ge hi.2) (lt_of_lt_of_le (by exact_mod_cast gap) bound)
+    · rintro ⟨h₁,h₂⟩
+      exact ⟨(lower a _ hl).trans (m h₁),(m h₂).trans (upper b _ hu)⟩
+  rw [eq,← Finset.coe_Icc,Set.ncard_coe_finset,Fin.card_Icc]
 
 end Intval2Lean.Indexed

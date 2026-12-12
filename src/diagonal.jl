@@ -96,5 +96,5 @@ function diagonal_division(A,values,S,name;identity_numerator=false)
     println(io,"theorem result (A : Family inputA) (B : Family inputB) :")
     println(io,"    B.val.det ≠ 0 ∧ Encloses output (A.val * B.val⁻¹) := diagonal_div reg$y $h A B")
     println(io,"#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_$name")
-    Formalization(:rdiv,QuadMatrix(b.nodes,s),String(take!(io)))
+    generated(:rdiv,QuadMatrix(b.nodes,s),String(take!(io)))
 end

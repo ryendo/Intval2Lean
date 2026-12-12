@@ -92,7 +92,7 @@ function solve_proof(A::AbstractMatrix,B::AbstractMatrix,result::AbstractMatrix;
 end
 function solve_proof(A::AbstractMatrix,B::AbstractVector,result::AbstractVector;kw...)
     p=solve_proof(A,column(B),column(result);kw...)
-    Formalization(:solve,Base.vec(p.result),p.source)
+    generated(:solve,Base.vec(p.result),p.source)
 end
 
 """Certify a real dot product, using a row-times-column block certificate."""
@@ -106,9 +106,9 @@ function dot_proof(a::AbstractVector,b::AbstractVector,result;name="dot")
 end
 function matvec_proof(A::AbstractMatrix,v::AbstractVector,result::AbstractVector;kw...)
     p=product_proof(A,column(v),column(result);kw...)
-    Formalization(:matvec,Base.vec(p.result),p.source)
+    generated(:matvec,Base.vec(p.result),p.source)
 end
 function outer_proof(x::AbstractVector,y::AbstractVector,result::AbstractMatrix;kw...)
     p=product_proof(column(x),transposed(column(y)),result;kw...)
-    Formalization(:outer,p.result,p.source)
+    generated(:outer,p.result,p.source)
 end

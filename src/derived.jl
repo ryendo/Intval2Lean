@@ -40,5 +40,5 @@ end
 
 function scale_proof(v::AbstractVector,factor,result::AbstractVector;kw...)
     p=scale_proof(column(v),factor,column(result);kw...)
-    Formalization(:scale,Base.vec(p.result),p.source)
+    generated(:scale,Base.vec(p.result),p.source)
 end

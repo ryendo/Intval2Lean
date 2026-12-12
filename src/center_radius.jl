@@ -323,6 +323,7 @@ function write_center_radius_product(directory::AbstractString,A::AbstractMatrix
         else
             mods = write_center_groups(tmp,mod,name,A,B,height,centers,bits,block)
         end
+        write_module_index(tmp,mods)
         mv(tmp,dest)
         mods
     end

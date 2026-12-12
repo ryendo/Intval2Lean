@@ -120,7 +120,7 @@ function box_header(io,op,name)
 end
 function finish_artifact(io,op,result,name)
     println(io,"#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_$name")
-    Formalization(op,result,String(take!(io)))
+    generated(op,result,String(take!(io)))
 end
 """Certify a scalar function on one or two finite intervals. Negative integer powers require an interval excluding zero."""
 function scalar_proof(op::Symbol,x,more...;result,name=string(op),power=nothing,depth::Integer=12)

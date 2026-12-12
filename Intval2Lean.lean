@@ -1,3 +1,8 @@
+import Intval2Lean.AlternatingPath
+import Intval2Lean.SparseInertia
+import Intval2Lean.SymmetricIntersection
+import Intval2Lean.Panels
+import Intval2Lean.SparseCorrection
 import Intval2Lean.Division
 import Intval2Lean.Spectrum
 import Intval2Lean.Quad
@@ -28,3 +33,10 @@ import Intval2Lean.RadixRows
 import Intval2Lean.PackedInterval
 import Intval2Lean.CenterRadius
 import Intval2Lean.Session
+import Intval2Lean.BulkRows
+import Intval2Lean.DirectedGrid
+import Intval2Lean.PackedSeparable
+import Intval2Lean.ChannelBounds
+import Intval2Lean.CompactDot
+import Intval2Lean.ConvolutionCertificate
+import Intval2Lean.ConvolutionNatural

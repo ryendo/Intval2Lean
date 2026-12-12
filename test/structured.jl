@@ -1,6 +1,20 @@
 using SparseArrays
 using LinearAlgebra: Diagonal
 
+@testset "global and row-wise real spectral enclosures" begin
+    A = Diagonal([-1,1])
+    global_box = eigen_proof(A,(-2,2))
+    global_point = eigen_proof(Diagonal(fill(3,3)),3)
+    row_points = eigen_proof(A,[-1,1])
+    row_boxes = eigen_proof(A,((-2,-1),(1,2)))
+    @test global_box.result == Bounds(-2,2)
+    @test global_point.result == Bounds(3,3)
+    @test row_points.result == [Bounds(-1,-1),Bounds(1,1)]
+    @test row_boxes.result == [Bounds(-2,-1),Bounds(1,2)]
+    @test verify([global_box,global_point,row_points,row_boxes])
+    @test_throws ProcessFailedException verify(eigen_proof(A,(0,2)))
+end
+
 @testset "compressed proofs preserve external data" begin
     a=sparse([1,1,2],[1,3,5],[2,-1,4],3,5)
     b=sparse([1,3,5],[2,2,1],[3,-1,5],5,2)

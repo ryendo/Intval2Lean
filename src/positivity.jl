@@ -49,6 +49,15 @@ function pd_proof(A::AbstractMatrix; margin, name="positiveDefinite")
     positivity_proof(A,name,q)
 end
 
+function emit_pd_margin(io, q, witness)
+    println(io,"def margin : ℚ := ",rat(q))
+    println(io,"theorem margin_result (A : Family inputA) (symm : A.val.IsHermitian) :")
+    println(io,"    (A.val - (margin : ℝ) • 1).PosSemidef := ",witness)
+    println(io,"#intval2lean_check margin_result")
+    println(io,"theorem result (A : Family inputA) (symm : A.val.IsHermitian) : A.val.PosDef :=")
+    println(io,"  positive_of_margin margin (by decide +kernel) (margin_result A symm)")
+end
+
 function diagonal_positivity(values,name,margin)
     q = isnothing(margin) ? zero(Q) : margin
     boxes = asbounds.(values)
@@ -63,10 +72,16 @@ function diagonal_positivity(values,name,margin)
     end
     emit_selector(io,[ids[a] for a in boxes],ty,["cell$i" for i in eachindex(table)],"entries")
     println(io,"def inputA := diagonalInput entries\ntheorem inputA_valid : Valid inputA := diagonalValid entries")
-    kind = isnothing(margin) ? "PosSemidef" : "PosDef"
-    lemma = isnothing(margin) ? "diagonal_psd entries" : "diagonal_pd entries (by decide +kernel)"
-    println(io,"theorem result (A : Family inputA) (symm : A.val.IsHermitian) : A.val.$kind := $lemma A symm")
+    if isnothing(margin)
+        println(io,"theorem result (A : Family inputA) (symm : A.val.IsHermitian) : A.val.PosSemidef := diagonal_psd entries A symm")
+    else
+        emit_pd_margin(io,q,"diagonal_margin entries A symm")
+    end
     finish_artifact(io,isnothing(margin) ? :psd : :pd,true,name)
+end
+
+function tighten(P)
+    [Bounds(max(P[i,j].lo,P[j,i].lo),min(P[i,j].hi,P[j,i].hi)) for i in axes(P,1),j in axes(P,2)]
 end
 
 function positivity_proof(A,name,margin)
@@ -79,7 +94,8 @@ function positivity_proof(A,name,margin)
             throw(ArgumentError("input admits no symmetric member"))
     end
     b=QuadBuilder(); x=model!(b,P); _,v=validproof!(b,x)
-    shifted=copy(P)
+    shifted=tighten(P)
+    refined=shifted!=P
     if !isnothing(margin)
         for i in 1:n
             shifted[i,i]=subbox(P[i,i],point(margin))
@@ -89,17 +105,18 @@ function positivity_proof(A,name,margin)
         sum((magnitude(shifted[i,j]) for j in 1:n if j != i); init=zero(Q)) <= shifted[i,i].lo
     end
     io=IOBuffer()
+    refined && println(io,"import Intval2Lean.SymmetricIntersection")
     quad_preamble(io,b,name,dominant ? "Dominance" : "Positivity"; extra=dominant ? "" : ldl_data(shifted))
     println(io,"def inputA := b$x\ntheorem inputA_valid : Valid inputA := $v")
+    family=refined ? "(symmetricIntersection inputA)" : "inputA"
+    member=refined ? "(symmetric_mem A.property symm)" : "A.property"
     if isnothing(margin)
         println(io,"theorem result (A : Family inputA) (symm : A.val.IsHermitian) : A.val.PosSemidef :=")
         lemma = dominant ? "dominant_psd" : "ldl_psd factor pivots"
-        println(io,"  $lemma (p:=inputA) (by decide +kernel) A.property symm")
+        println(io,"  $lemma (p:=$family) (by decide +kernel) $member symm")
     else
-        println(io,"theorem result (A : Family inputA) (symm : A.val.IsHermitian) : A.val.PosDef :=")
-        lemma = dominant ? "dominant_pd" : "pd_of_margin"
-        factors = dominant ? "" : " factor pivots"
-        println(io,"  $lemma $(rat(margin)) (by decide +kernel)$factors (p:=inputA) (by decide +kernel) A.property symm")
+        lemma = dominant ? "dominant_margin margin" : "ldl_margin margin factor pivots"
+        emit_pd_margin(io,margin,"$lemma (p:=$family) (by decide +kernel) $member symm")
     end
     finish_artifact(io,isnothing(margin) ? :psd : :pd,true,name)
 end

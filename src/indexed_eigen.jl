@@ -101,10 +101,17 @@ function indexed_eigen_proof(A::AbstractMatrix,k::Integer,result;mass=nothing,me
     n>0 && n==size(A,2) || throw(DimensionMismatch("expected a nonempty square matrix"))
     1<=k<=n || throw(ArgumentError("eigenvalue index must be in 1:$n"))
     s=asbounds(result)
-    method in (:auto,:counts,:ldl) || throw(ArgumentError("expected method=:auto, :counts or :ldl"))
+    method in (:auto,:counts,:ldl,:sparse,:sturm) || throw(ArgumentError("expected :auto, :counts, :ldl, :sparse or :sturm"))
     if method!==:ldl
         A=indexed_layout(A)
         mass=indexed_layout(mass)
+    end
+    if method in (:auto,:sturm) && A isa LinearAlgebra.SymTridiagonal && isnothing(mass) && n>8
+        p=path_middle(A,k,s,name)
+        isnothing(p) || return p
+    end
+    if method in (:sparse,:sturm)
+        return sparse_indexed(A,[k],[s],mass,name;single=true)
     end
     if method!==:ldl && A isa Diagonal && (isnothing(mass) || mass isa Diagonal)
         return diagonal_indexed(A,k,s,mass,name)
@@ -113,16 +120,21 @@ function indexed_eigen_proof(A::AbstractMatrix,k::Integer,result;mass=nothing,me
         try
             return diagonal_indexed(Diagonal(A.dv),k,s,mass,name;edges=view(A.ev,1:n-1))
         catch err
-            (err isa ProofWitnessUnavailable && method===:auto && n<=64) || rethrow()
+            (err isa ProofWitnessUnavailable && method===:auto) || rethrow()
+            n>8 && return sparse_indexed(A,[k],[s],mass,name;single=true)
         end
     end
     method===:counts && throw(ArgumentError("structured counts require diagonal or symmetric tridiagonal A and diagonal mass"))
-    if method===:auto && n>64 && (A isa SparseMatrixCSC || mass isa SparseMatrixCSC ||
+    if method===:auto && (A isa SparseMatrixCSC || mass isa SparseMatrixCSC ||
                                   A isa LinearAlgebra.SymTridiagonal || mass isa LinearAlgebra.SymTridiagonal)
-        throw(ProofWitnessUnavailable("no structured count available; method=:ldl explicitly selects dense rational elimination"))
+        (n>8 || A isa SparseMatrixCSC || mass isa SparseMatrixCSC || mass isa LinearAlgebra.SymTridiagonal) &&
+            return sparse_indexed(A,[k],[s],mass,name;single=true)
     end
     P=symmetric_input(A,n)
     Qmass=isnothing(mass) ? asbounds.(Matrix{Int}(LinearAlgebra.I,n,n)) : symmetric_input(mass,n)
+    if P!=tighten(P) || Qmass!=tighten(Qmass)
+        return sparse_indexed(A,[k],[s],mass,name;single=true)
+    end
     io=IOBuffer()
     println(io,"import Intval2Lean.IndexedCertificate\n\nnamespace Intval2Lean.Generated.Case_$name\nopen Intval2Lean.Indexed")
     write_symmetric_input(io,"inputA",P)

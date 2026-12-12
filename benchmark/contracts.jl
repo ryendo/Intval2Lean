@@ -17,7 +17,7 @@ function emitted_theorems(source)
     sort(names)
 end
 
-function compare_contracts(old,new,out)
+function compare_contracts(old,new,out;groups_to_check=nothing)
     mkpath(out)
     inputs(dir) = readlines(joinpath(dir,"operations","inputs.tsv"))[2:end]
     before, after = inputs(old),inputs(new)
@@ -28,6 +28,7 @@ function compare_contracts(old,new,out)
         push!(get!(Vector{String},groups,group),file)
     end
     for (group,files) in groups
+        isnothing(groups_to_check) || group in groups_to_check || continue
         imports = String[]
         body = IOBuffer()
         total = 0
@@ -46,7 +47,7 @@ function compare_contracts(old,new,out)
                 push!(refs,renamed)
                 push!(names,emitted_theorems(src))
             end
-            names[1]==names[2] || error("different exported theorems in $file")
+            names[1]==filter(!=("differentiable"),names[2]) || names[1]==names[2] || error("different exported theorems in $file")
             a,b = refs
             for key in names[1]
                 println(body,"#intval2lean_check $a.$key\n#intval2lean_check $b.$key")

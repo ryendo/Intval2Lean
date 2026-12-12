@@ -28,7 +28,7 @@ using SparseArrays: sparse
     example : (inputA 0 1).lo = -1 ∧ (inputA 1 0).hi = -1 ∧
         (inputA 1 2).lo = 0 ∧ (inputA 3 2).hi = 1 ∧ (inputA 3 0).hi = 0 := by decide +kernel
     """
-    tv = Formalization(tv.operation,tv.result,replace(tv.source,"#intval2lean_check result"=>coordinatechecks*"#intval2lean_check result"))
+    tv = with_checks(tv,coordinatechecks)
     fallback = indexed_eigen_proof(SymTridiagonal([2,2],[1]),1,1)
     from_sparse=indexed_eigen_proof(sparse(varying),2,(0,4);mass=sparse(Diagonal(ones(Int,4))),method=:counts)
     @test proof_info(from_sparse).checker=="IndexedTridiagonal"

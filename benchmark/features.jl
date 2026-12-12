@@ -10,7 +10,7 @@ input_shape(a::ComplexBox) = "complex box"
 input_shape(a::Expr) = "expression"
 input_shape(a) = "scalar"
 
-function feature_inputs(dir)
+function feature_inputs(dir; audit=false)
     groups = Dict{String,Vector{Formalization}}()
     covered = Set{Symbol}()
     individual = joinpath(dir,"operations")
@@ -102,10 +102,11 @@ function feature_inputs(dir)
 
     mkpath(dir)
     for (group, proofs) in sort!(collect(groups); by=first)
-        write_lean(joinpath(dir,group*".lean"), proofs)
+        write_lean(joinpath(dir,group*".lean"), proofs;audit)
         println(group, '\t', length(proofs))
     end
     println("Covered ",length(covered)," registered operation IDs.")
+    groups
 end
 
 function time_operations(dir)

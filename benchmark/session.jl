@@ -6,7 +6,7 @@ function session_inputs(fixtures)
         group,op,file,input = split(line,'\t')
         src = read(joinpath(paths,file),String)
         head = first(split(src,"namespace Intval2Lean.Generated.Case_";limit=2))
-        (;group,op,file,input,head,proof=Formalization(Symbol(op),nothing,src))
+        (;group,op,file,input,head,proof=Intval2Lean.generated(Symbol(op),nothing,src))
     end
 end
 

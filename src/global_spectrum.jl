@@ -69,5 +69,5 @@ function global_spectrum(A,s,name;rows=nothing)
         println(io,"    ∃ i, (ranges i).Holds t := ⟨0, global_range A t ht⟩")
     end
     println(io,"#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_$name")
-    Formalization(:eigen,isnothing(rows) ? s : rows,String(take!(io)))
+    generated(:eigen,isnothing(rows) ? s : rows,String(take!(io)))
 end

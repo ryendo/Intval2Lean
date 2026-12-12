@@ -3,6 +3,7 @@ uuid = "d2afa627-cc01-485f-a1e8-a216b4355b08"
 version = "0.4.0"
 
 [deps]
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"

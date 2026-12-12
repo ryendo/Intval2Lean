@@ -4,15 +4,15 @@ import Mathlib.Data.Nat.Bitwise
 namespace Intval2Lean.PackedInterval
 open RadixProduct
 
-private theorem pack_add {p} (b : ℤ) (x y : Fin p → ℤ) :
+theorem pack_add {p} (b : ℤ) (x y : Fin p → ℤ) :
     pack b (fun j => x j + y j) = pack b x + pack b y := by
   simp [pack,add_mul,Finset.sum_add_distrib]
 
-private theorem pack_sub {p} (b : ℤ) (x y : Fin p → ℤ) :
+theorem pack_sub {p} (b : ℤ) (x y : Fin p → ℤ) :
     pack b (fun j => x j - y j) = pack b x - pack b y := by
   simp [pack,sub_mul,Finset.sum_sub_distrib]
 
-private theorem pack_scale {p} (b c : ℤ) (x : Fin p → ℤ) :
+theorem pack_scale {p} (b c : ℤ) (x : Fin p → ℤ) :
     pack b (fun j => c * x j) = c * pack b x := by
   simp [pack,Finset.mul_sum,mul_assoc]
 
@@ -32,7 +32,7 @@ private theorem and_cons {w a c : ℕ} (x y : ℕ) (ha : a < 2^w) (hc : c < 2^w)
 
 private def band (x y : ℤ) : ℤ := (x.toNat &&& y.toNat : ℕ)
 
-private theorem pack_and_nat {p} (w : ℕ) (x y : Fin p → ℕ)
+theorem pack_and_nat {p} (w : ℕ) (x y : Fin p → ℕ)
     (hx : ∀ j, x j < 2^w) (hy : ∀ j, y j < 2^w) :
     band (pack (2^w) (fun j => (x j:ℤ))) (pack (2^w) (fun j => (y j:ℤ))) =
       pack (2^w) (fun j => ((x j &&& y j : ℕ):ℤ)) := by
@@ -92,7 +92,7 @@ def laneMax (w : ℕ) (ones x y : ℤ) : ℤ :=
   let mask := (2^(w+1)-1) * (band (g*ones+x-y) (g*ones) / g)
   y + band x mask - band y mask
 
-private theorem laneMax_eq {p} (w : ℕ) (x y : Fin p → ℤ)
+theorem laneMax_eq {p} (w : ℕ) (x y : Fin p → ℤ)
     (hx : ∀ j, 0 ≤ x j ∧ x j < 2^w) (hy : ∀ j, 0 ≤ y j ∧ y j < 2^w) :
     laneMax w (pack (2^(w+1)) (fun _ : Fin p => 1)) (pack (2^(w+1)) x) (pack (2^(w+1)) y) =
       pack (2^(w+1)) (fun j => max (x j) (y j)) := by
@@ -163,7 +163,7 @@ structure ScoredRow (n : ℕ) (cap b : ℤ) extends InputRow n cap where
   scores : Ends
   correct : rowScores b data = scores
 
-private theorem scores_eq {p c b} (r : ScoredRow p c b) :
+theorem scores_eq {p c b} (r : ScoredRow p c b) :
     r.scores = (pack b (fun j => (r.atFin j).1), pack b (fun j => (r.atFin j).2)) := by
   rw [← r.correct,rowScores, RadixProduct.pack_list_eq, RadixProduct.pack_list_eq]
   congr 2 <;> rw [← r.collect,List.map_ofFn] <;> rfl
@@ -175,7 +175,7 @@ structure RightRow (n : ℕ) (cap b : ℤ) extends ScoredRow n cap b where
 
 def RightRow.profile {n c b} (r : RightRow n c b) : Ends × Ends := (r.scores,r.negative)
 
-private theorem negative_eq {p c b} (r : RightRow p c b) :
+theorem negative_eq {p c b} (r : RightRow p c b) :
     r.negative = (pack b (fun j => min (r.atFin j).1 0),pack b (fun j => min (r.atFin j).2 0)) := by
   rw [← r.checkedNegative,rowScores,RadixProduct.pack_list_eq,RadixProduct.pack_list_eq,← r.collect]
   simp only [List.map_ofFn]; rfl
@@ -262,7 +262,7 @@ def dotScores (w : ℕ) (ones bias : ℤ) : List Ends → List (Ends × Ends) �
       (t.1 - profileUpper w ones bias (negBox x) y, t.2 + profileUpper w ones bias x y)
   | _, _ => (0,0)
 
-private theorem pack_sum {n p} (b : ℤ) (f : Fin n → Fin p → ℤ) :
+theorem pack_sum {n p} (b : ℤ) (f : Fin n → Fin p → ℤ) :
     pack b (fun j => ∑ k, f k j) = ∑ k, pack b (f k) := by
   simp only [pack,Finset.sum_mul]; exact Finset.sum_comm
 
@@ -298,10 +298,10 @@ structure Config (n p : ℕ) where
 
 abbrev Config.base {n p} (s : Config n p) : ℤ := 2^(s.w+1)
 
-private theorem ones_eq {n p} (s : Config n p) : s.ones = pack s.base (fun _ : Fin p => 1) := by
+theorem ones_eq {n p} (s : Config n p) : s.ones = pack s.base (fun _ : Fin p => 1) := by
   rw [← s.checkedOnes,RadixProduct.pack_list_eq,List.ofFn_const]
 
-private theorem compare_ok {p} (w : ℕ) (M : ℤ) (x y : Fin p → ℤ)
+theorem compare_ok {p} (w : ℕ) (M : ℤ) (x y : Fin p → ℤ)
     (hx : ∀ j, |x j| ≤ M) (hy : ∀ j, |y j| ≤ M) (hw : 2*M < (2:ℤ)^w)
     (h : let b := (2:ℤ)^(w+1); let o := pack b (fun _ : Fin p => 1)
          laneMax w o (M*o + pack b x) (M*o + pack b y) = M*o + pack b y) :
@@ -372,7 +372,7 @@ def rightBoxes {n p c b} (r : Rows n (RightRow p c b)) (db : ℕ) : Boxes n p :=
 def outputBoxes {m n p} {s : Config n p} {r} (rows : Rows m (CheckedRow s r)) (da db : ℕ) : Boxes m p :=
   fun i j => model ((rows.atFin i).out.atFin j) (da*db)
 
-private theorem model_valid {v : Ends} (h : v.1 ≤ v.2) (d : ℕ) : (model v d).lo ≤ (model v d).hi :=
+theorem model_valid {v : Ends} (h : v.1 ≤ v.2) (d : ℕ) : (model v d).lo ≤ (model v d).hi :=
   div_le_div_of_nonneg_right (by exact_mod_cast h) (by positivity)
 
 theorem left_valid {m n p} {s : Config n p} {r} (rows : Rows m (CheckedRow s r)) (da : ℕ) :

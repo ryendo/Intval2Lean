@@ -103,5 +103,5 @@ function palette_formalize(op,A,B,S,name)
     println(io,"theorem result (A : Family (lhs choose)) (B : Family (rhs choose)) :")
     println(io,"    Encloses (answer choose) (A.val $sign B.val) := @Palette.enclosed_$op $m $n choose A B")
     println(io,"#intval2lean_check result\n#print axioms result\nend Intval2Lean.Generated.Case_$name")
-    Formalization(op,PaletteResult((m,n),last.(types),positions,ids,dense),String(take!(io)))
+    generated(op,PaletteResult((m,n),last.(types),positions,ids,dense),String(take!(io)))
 end

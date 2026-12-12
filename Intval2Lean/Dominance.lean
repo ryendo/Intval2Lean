@@ -22,6 +22,11 @@ theorem dominant_pd {n} {p : Boxes n n} (q : ℚ) (hq : 0 < q)
     (ha : Encloses p A) (symm : A.IsHermitian) : A.PosDef :=
   pd_of_margin q hq 0 (fun _ => 0) (zero_ldl h) ha symm
 
+theorem dominant_margin {n} {p : Boxes n n} (q : ℚ)
+    (h : Dominates (subtractMargin p q)) {A : Reals n n}
+    (ha : Encloses p A) (symm : A.IsHermitian) : (A - (q : ℝ) • 1).PosSemidef :=
+  ldl_margin q 0 (fun _ => 0) (zero_ldl h) ha symm
+
 structure DiagonalBound (q : ℚ) where
   box : Box
   valid : box.lo ≤ box.hi
@@ -57,5 +62,11 @@ theorem diagonal_pd {n q} (v : Fin n → DiagonalBound q) (hq : 0 < q) (A : Fami
     (_symm : A.val.IsHermitian) : A.val.PosDef := by
   rw [diagonal_eq v A]
   exact Matrix.PosDef.diagonal (fun i => (by exact_mod_cast hq : (0:ℝ) < q).trans_le (diagonal_lower v A i))
+
+theorem diagonal_margin {n q} (v : Fin n → DiagonalBound q) (A : Family (diagonalInput v))
+    (_symm : A.val.IsHermitian) :
+    (A.val - (q : ℝ) • 1).PosSemidef := by
+  rw [diagonal_eq v A, Matrix.smul_one_eq_diagonal, Matrix.diagonal_sub]
+  exact Matrix.PosSemidef.diagonal (fun i => sub_nonneg.mpr (diagonal_lower v A i))
 
 end Intval2Lean.Quad

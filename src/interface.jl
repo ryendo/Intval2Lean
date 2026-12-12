@@ -19,8 +19,49 @@ end
 sum_proof(a,b,result;kw...)=formalize(:add,a,b;result,kw...)
 """Construct a proof of a supplied entrywise difference enclosure."""
 difference_proof(a,b,result;kw...)=formalize(:sub,a,b;result,kw...)
-"""Construct a proof of a supplied matrix product enclosure."""
-product_proof(a,b,result;kw...)=formalize(:mul,a,b;result,kw...)
+"""Prove the supplied product enclosure. With a directory, :auto tries a dense
+convolution certificate and falls back to exact interval products if its
+sufficient bound fails. Supplying channels fixes the convolution witnesses.
+Without a directory, return the usual single-file formalization."""
+function product_proof(a,b,result;directory=nothing,backend=:auto,row_block=nothing,column_block=nothing,
+                       partition=true,kw...)
+    explicit=!isnothing(row_block) || !isnothing(column_block)
+    if explicit || backend===:panels || (!isnothing(directory) && partition && backend===:auto &&
+            size(b,2)>256 && isnothing(get(kw,:channels,nothing)))
+        rows=something(row_block,size(a,1)); cols=something(column_block,min(256,size(b,2)))
+        if isnothing(directory)
+            backend in (:auto,:panels,:packed) && all(==(:name),keys(kw)) ||
+                throw(ArgumentError("single-file panels use the packed backend"))
+            name=checked_name(get(kw,:name,"PanelProduct"))
+            return panel_product(a,b,result,name;plan=product_plan(a,b,result;row_block=rows,column_block=cols))
+        end
+        return write_panel_product(directory,a,b,result;row_block=rows,column_block=cols,
+            backend=backend===:panels ? :auto : backend,kw...)
+    end
+    isnothing(directory) && return formalize(:mul,a,b;result,backend,kw...)
+    if backend === :auto
+        function on_failure(path,info)
+            if any(iszero,info["failures_by_column"])
+                return failed_panels(directory,a,b,result,path,info;name="ConvolutionProduct",kw...)
+            end
+            exact_panel(directory,a,b,result,get(kw,:name,"ConvolutionProduct"),get(kw,:rows_per_module,16))
+        end
+        try
+            return write_convolution_product(directory,a,b,result;compact_output=true,on_failure,kw...)
+        catch err
+            err isa ProofWitnessUnavailable && isnothing(get(kw,:channels,nothing)) || rethrow()
+        end
+        if partition && size(b,2)>1
+            return write_panel_product(directory,a,b,result;column_block=cld(size(b,2),2),kw...)
+        end
+        return exact_panel(directory,a,b,result,get(kw,:name,"ConvolutionProduct"),get(kw,:rows_per_module,16))
+    end
+    backend === :corrected && return write_corrected_product(directory,a,b,result;name=get(kw,:name,"CorrectedProduct"))
+    backend === :convolution && return write_convolution_product(directory,a,b,result;kw...)
+    backend === :packed && return write_packed_product(directory,a,b,result;kw...)
+    backend === :directed_grid && return write_directed_grid_product(directory,a,b,result;kw...)
+    throw(ArgumentError("directory output supports :auto, :panels, :corrected, :convolution, :packed or :directed_grid"))
+end
 """Construct a proof of regularity and a supplied right quotient enclosure."""
 quotient_proof(a,b,result;kw...)=formalize(:rdiv,a,b;result,kw...)
 """Construct a proof of a supplied real spectral enclosure or a pair of isolated roots."""
@@ -33,12 +74,12 @@ end
 """Size and representation of an artifact, available before kernel replay."""
 function proof_info(p::Formalization)
     header=first(split(p.source,'\n';limit=2))
-    (operation=p.operation, result_size=p.result isa AbstractArray ? size(p.result) : (), checker=split(header,'.')[end],
+    (operation=p.operation, result_size=getfield(p,:result) isa AbstractArray ? size(getfield(p,:result)) : (), checker=split(header,'.')[end],
      source_bytes=sizeof(p.source), named_subproofs=count("private theorem ",p.source))
 end
 
 function literal_endpoint(x)
-    x isa Integer && return Q(x)
+    isint(x) && return Q(x)
     x isa AbstractString || throw(ArgumentError("use an integer, quoted rational, or quoted f64 bit pattern"))
     if startswith(x,"f64:")
         occursin(r"\Af64:[0-9a-fA-F]{16}\z",x) ||
@@ -118,10 +159,13 @@ end
 
 """Read a data-only TOML claim from a file or stream. Endpoints support integers,
 quoted rationals, and exact binary64 bit patterns such as `"f64:3fb999999999999a"`."""
-read_claim(path::AbstractString)=formalize_claim(TOML.parsefile(path))
-read_claim(io::IO)=formalize_claim(TOML.parse(io))
+read_claim(path::AbstractString;strict=true)=formalize_claim(TOML.parsefile(path);strict)
+read_claim(io::IO;strict=true)=formalize_claim(TOML.parse(io);strict)
 
-function formalize_claim(d)
+include("schema.jl")
+function formalize_claim(d;strict=true)
+    validate_claim!(d,strict)
+
     op=Symbol(d["operation"]); op in operations() || throw(ArgumentError("unknown operation $op"))
     result=read_value(d["result"])
     opts=Dict{Symbol,Any}(:name=>get(d,"name",string(op)))
@@ -131,6 +175,7 @@ function formalize_claim(d)
     for k in ("backend","wrt","variable","method")
         haskey(d,k) && (opts[Symbol(k)]=Symbol(d[k]))
     end
+    haskey(d,"components") && (opts[:components]=d["components"])
     if haskey(d,"p")
         opts[:p]=d["p"]=="Inf" ? Inf : d["p"]=="fro" ? :fro : d["p"]
     end
@@ -142,7 +187,7 @@ function formalize_claim(d)
     if haskey(d,"certificate")
         c=d["certificate"]
         op in (:rdiv,:solve,:inverse,:cond) || throw(ArgumentError("unexpected residual certificate"))
-        opts[:certificate]=ResidualCertificate(read_matrix(c["preconditioner"]),read_matrix(c["center"]),literal_endpoint(c["radius"]))
+        opts[:certificate]=ResidualCertificate(read_matrix(c["preconditioner"]),read_matrix(c["center"]),(c["radius"] isa AbstractVector ? literal_endpoint.(c["radius"]) : literal_endpoint(c["radius"])))
     end
     if op in (:expression,:derivative,:gradient,:jacobian)
         expr=op===:jacobian ? Meta.parse.(d["formulas"]) : Meta.parse(d["formula"])

@@ -139,7 +139,7 @@ verify(pd_proof(A; margin=1))
 verify(eigen_proof(A, [(2,3),(4,5)]))
 ```
 
-The positive margin $q=1$ gives $v^\mathsf{T}Xv\ge q\lVert v\rVert_2^2>0$ for $v\ne0$. The spectral conclusion is $\sigma_{\mathbb R}(X)\subseteq[2,3]\cup[4,5]$. To enclose the $k$th eigenvalue specifically, use the [indexed certificate](operations.md#numbered-eigenvalues).
+The generated `margin_result` proves $X-qI\succeq0$ for $q=1$, giving $v^\mathsf{T}Xv\ge q\lVert v\rVert_2^2$ for every $v$. The theorem `result` proves $X\succ0$. The spectral conclusion is $\sigma_{\mathbb R}(X)\subseteq[2,3]\cup[4,5]$. To enclose the $k$th eigenvalue specifically, use the [indexed certificate](operations.md#numbered-eigenvalues).
 
 For an interval matrix $P$, write $\mathcal{F}(P)$ for the set of real matrices with one entry in each prescribed interval. For example, `product_proof(P,Q,S)` proves
 
@@ -275,7 +275,7 @@ The [complete 10,000-dimensional example](../examples/scalable.jl) defines the d
 
 ## API and file formats
 
-- `formalize(op,A[,B];result,name,certificate,backend)` builds a `Formalization`. Its fields are `operation`, `result`, and `source`. A result matrix supports normal Julia indexing, including when it is stored as a compressed view.
+- `formalize(op,A[,B];result,name,certificate,backend)` builds a `Formalization`. The Julia fields `operation` and `result` describe the generated artifact. A result matrix supports normal Julia indexing, including when it is stored as a compressed view. The exported Lean definitions and theorem in `source` specify exactly what `verify(p)` checks.
 - `backend=:auto` selects a checker by operation, storage, and size. `:quad` selects the structured routes, `:palette` selects entrywise addition or subtraction, and `:dense` selects the original explicit dense checker. Use `backend=:radix` to require the exact packed point-product checker. Use `backend=:packed` for signed intervals with an explicit output and `center_radius_product(A,B)` for a symbolic output. `write_center_radius_product` and `write_packed_product` emit bundles that `verify` can replay. The dense checker accepts external term-by-term witnesses. A scalar global spectral interval and a `ResidualCertificate` use structured verification. [Dense product design](dense-products.md)
 - `proof_info(p)` reports the checker, output shape, source bytes, and number of private theorem declarations. `write_lean(path,p)` emits a module. `verify(p; lake="lake",project=...)` runs the pinned kernel check. Pass a vector of proofs to either function to share one module and one Lean startup. Batch entries have separate namespaces.
 - `read_claim(path)` or `read_claim(io)` reads a TOML claim, including scalar, vector, matrix, expression, and calculus claims. All supported operation IDs can be listed with `operations()` or the CLI. Supported matrix formats are `dense`, `sparse`, `diagonal`, `symmetric_tridiagonal`, `uniform`, `tiled`, and `background`. Spectral results use `ranges` or a single `interval`. Endpoints accept integers, quoted rationals such as `"-1/16"`, and tagged binary64 bit patterns.
@@ -284,7 +284,7 @@ The [complete 10,000-dimensional example](../examples/scalable.jl) defines the d
 ```sh
 julia --project=. bin/intval2lean.jl inspect examples/tiled.toml
 julia --project=. bin/intval2lean.jl emit examples/product.toml Product.lean
-julia --project=. bin/intval2lean.jl replay Product.lean
+julia --project=. bin/intval2lean.jl replay Product.lean examples/product.toml
 julia --project=. bin/intval2lean.jl check examples/quotient.toml Quotient.lean
 ```
 
