@@ -252,7 +252,7 @@ Intval2Lean computes useful bounds outside Lean and turns the remaining work int
 <tr>
 <td valign="top">
 
-Julia first computes
+Julia first computes the interval candidates
 
 ```math
 A_{11}B_{11}
