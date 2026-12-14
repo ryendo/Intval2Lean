@@ -14,28 +14,6 @@ lake exe cache get
 lake build
 ```
 
-**Compute and verify a product.** From the repository root, run the [Float64 example](examples/float-product.jl). It checks every input and output endpoint and writes the Lean proof after verification.
-
-```sh
-julia --project=. examples/float-product.jl FloatProduct.lean
-```
-
-**Verify a supplied result.** The CLI also accepts a [saved claim](examples/square-product.toml) with fixed endpoints.
-
-```console
-$ julia --project=. bin/intval2lean.jl check examples/square-product.toml SquareProduct.lean
-'Intval2Lean.Generated.Case_SquareProduct.result' depends on axioms: [propext, Classical.choice, Quot.sound]
-```
-
-The output lists the theorem’s axiom dependencies. The audit permits only the three shown above. [Axiom audit](Intval2Lean/Audit.lean)
-
-<details>
-<summary>Migrating from Int2Lean</summary>
-
-Update Julia and Lean imports to `Intval2Lean` and regenerate certificates, or replay archived files at [the pre-rename revision](https://github.com/ryendo/Intval2Lean/tree/1f7a40e0eef857284e4cebcb52479abe51d4e187).
-
-</details>
-
 ## Example Usage: Verify an interval matrix product
 
 Let $A$ and $B$ the interval matrices defined by
