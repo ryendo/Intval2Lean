@@ -2,10 +2,6 @@
 
 <a id="benefits"></a> **Intval2Lean** is a Julia library that generates optimized proof terms for linear algebra computations on interval matrices, designed to be checked efficiently by the Lean kernel.
 
-**The default Julia environment uses only standard libraries.** IntervalArithmetic.jl is an optional extension. A candidate may be wrong. Treat it as a bound only after `verify` succeeds.
-
-[Verification, panel products and shared eigenvalue certificates](docs/verification.md)
-
 ## Getting started
 
 Install **Julia 1.10 or later in the 1.x series** and [Elan](https://github.com/leanprover/elan). The repository pins Lean, Mathlib and LeanCert.
