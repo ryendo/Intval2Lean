@@ -232,7 +232,7 @@ julia --project=. examples/float-product.jl FloatProduct.lean
 
 the script additionally displays the candidate matrix `C` and writes the verified Lean certificate to `FloatProduct.lean`.
 
-** What is optimized in this example?**
+#### <u>**What is optimized in this example?**</u>
 
 The generated proof does **not** ask Lean to discover the interval product or to repeat the floating-point computation. Instead, Julia performs the numerical work first and supplies Lean with small witnesses that reduce the proof to exact rational inequalities.
 
