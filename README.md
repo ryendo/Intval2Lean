@@ -590,7 +590,7 @@ The optimization can therefore be summarized as
 
 rather than as a change in the underlying interval calculation.
 
-### Interval matrix product benchmarks
+## Interval matrix product benchmarks
 
 For interval matrices \(A,B\in\mathbb{IR}^{n\times n}\), we compute
 
