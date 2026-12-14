@@ -615,7 +615,7 @@ The following methods prove the same theorem for the same order-8 matrices and t
 | Explicit term bounds | 512 | 94.0 kB | 32.75 s | 37.08 s |
 | **Packed signed** | **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
 
-Here, **Certificates** is the number of explicit scalar interval witnesses stored in the proof, **Source** is the size of the generated Lean file, **Build** is the time to compile and audit it with Lean, and **Replay** is the time for an independent leanchecker verification.
+Here, **Certificates** is the number of explicit scalar interval witnesses stored in the proof, **Source** is the size of the generated Lean file, **Build** includes Lean startup, imports, compilation, and the axiom audit, and **Replay** is the time for an independent `leanchecker` verification.
 
 For the same theorem, replacing the $8^3=512$ explicit scalar certificates by the packed representation gives
 
@@ -633,12 +633,12 @@ For the same order-128 binary64 interval matrices, the numerical libraries compu
 
 | Library | Version | Time | Total-width ratio |
 | --- | --- | ---: | ---: |
-| IntervalArithmetic.jl | 1.0.14 | **1.615 ms** | 1.000000 |
-| kv | 0.4.62 | 281.864 ms | **0.990191** |
+| [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl) | 1.0.14 | **1.615 ms** | 1.000000 |
+| [kv](https://verifiedby.me/kv/) | 0.4.62 | 281.864 ms | **0.990191** |
 
-kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
+kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width. At order 8, Intval2Lean successfully certified the output matrices produced by both libraries.
 
-At order 8, Intval2Lean successfully certified the output matrices produced by both libraries.
+Both [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl/blob/master/LICENSE.md) and [kv](https://github.com/mskashi/kv/blob/master/LICENSE.txt) are distributed under the MIT License.
 
 #### Larger Lean verification
 
@@ -662,10 +662,6 @@ D=A_0B_0,
 \qquad
 R=|A_0|V+U|B_0|+UV.
 $$
-
-The order-10,000 theorem covers $10^8$ matrix positions without generating and individually certifying $10^8$ numerical output intervals.
-
-**Build** includes Lean startup, imports, compilation and the axiom audit. **Replay** is an independent `leanchecker` verification.
 
 [Reproduction details](docs/product-benchmarks.md)
 
