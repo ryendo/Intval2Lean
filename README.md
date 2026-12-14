@@ -54,17 +54,16 @@ B=
 \end{pmatrix}.
 ```
 
-For every real matrices \(X\in A\) and \(Y\in B\), **Intval2Lean proves**
+**Intval2Lean generates an optimized Lean proof term certifying**
 
 ```math
 XY\in
 \begin{pmatrix}
 [-0.00275,0.00275] & [-0.00175,0.00175]\\
 [-0.00175,0.00175] & [-0.00275,0.00275]
-\end{pmatrix}.
+\end{pmatrix}
+\qquad (X\in A,\;Y\in B).
 ```
-
-Here \(X\in A\) means that each entry \(X_{ij}\) lies in the corresponding interval \(A_{ij}\).
 
 Start Julia with `julia --project=.`. Each pair `(lo, hi)` specifies a closed interval. Floating-point endpoints retain their exact stored binary values.
 
