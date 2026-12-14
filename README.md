@@ -232,6 +232,124 @@ julia --project=. examples/float-product.jl FloatProduct.lean
 
 the script additionally displays the candidate matrix `C` and writes the verified Lean certificate to `FloatProduct.lean`.
 
+#### What is optimized in this example?
+
+The generated proof does **not** ask Lean to discover the interval product or to repeat the floating-point computation. Instead, Julia performs the numerical work first and supplies Lean with small witnesses that reduce the proof to exact rational inequalities.
+
+For example, the upper-left entry is
+
+```math
+(AB)_{11}
+=
+A_{11}B_{11}+A_{12}B_{21}.
+```
+
+Ignoring the last binary digits for readability,
+
+```math
+A_{11}=[1.249,1.25],
+\qquad
+B_{11}=[-0.002,0.002],
+```
+
+so Julia generates the witness
+
+```math
+A_{11}B_{11}\subset[-0.0025,0.0025].
+```
+
+Similarly,
+
+```math
+A_{12}=[0.249,0.25],
+\qquad
+B_{21}=[-0.001,0.001],
+```
+
+gives
+
+```math
+A_{12}B_{21}\subset[-0.00025,0.00025].
+```
+
+These two intervals are stored in `termBounds`. Lean does not have to search for them. It only checks that each proposed term bound contains the four endpoint products, for example
+
+```math
+1.249(-0.002),\quad
+1.249(0.002),\quad
+1.25(-0.002),\quad
+1.25(0.002),
+```
+
+and then checks that their sum is contained in the proposed output interval:
+
+```math
+[-0.0025,0.0025]+[-0.00025,0.00025]
+\subset
+[-0.00275,0.00275].
+```
+
+The generated Lean proof therefore has the compact form
+
+```lean
+theorem result (A : Family inputA) (B : Family inputB) :
+    Encloses output (A.val * B.val) :=
+  enclosed_mul termBounds (by decide +kernel) A B
+```
+
+Here `enclosed_mul` is a general theorem proved once in Lean. The generated certificate only supplies the numerical witnesses `termBounds`. The expression
+
+```lean
+by decide +kernel
+```
+
+then checks the corresponding finite collection of **exact rational inequalities**.
+
+For this `2 × 2` product there are eight scalar products. Conceptually, the `DotOK` certificate reduces the whole matrix proof to
+
+```text
+8 term bounds
+    × 4 endpoint products
+    × 2 inequalities
+= 64 rational comparisons
+
+plus
+
+4 output entries
+    × 2 sum inequalities
+= 8 rational comparisons.
+```
+
+Thus the mathematical claim about **all real matrices** inside the input intervals is reduced to a small, deterministic certificate consisting essentially of 72 rational comparisons. The general theorem `enclosed_mul` lifts these checks to
+
+```math
+\forall X\in A,\qquad
+\forall Y\in B,\qquad
+XY\in C.
+```
+
+The exact generated file uses rational numbers representing the original binary64 endpoints, rather than the shortened decimals displayed above.
+
+The optimization is therefore a division of labor:
+
+```text
+Julia
+  computes the candidate bounds
+  computes useful intermediate witnesses
+  emits exact rational data
+          ↓
+Lean
+  checks only the required endpoint inequalities
+  applies the already-proved general theorem
+          ↓
+Lean kernel
+  accepts the resulting proof term
+```
+
+No floating-point computation has to be trusted: Julia may propose the bounds and witnesses, but an incorrect proposal simply fails the Lean checks.
+
+For larger dense matrix products, Intval2Lean uses more aggressive certificate representations such as packed integer rows, radix encodings, and panel decomposition to avoid emitting one explicit interval witness for every scalar product. The small example above deliberately shows the simplest version of the same principle: **do expensive numerical work outside Lean, but leave a compact certificate whose correctness is cheap for the Lean kernel to check.**
+
 | When you want to… | Julia call | What you get before verification |
 |---|---|---|
 | Propose a numerical product and prepare its proof | `p = product_proof(A,B)` | A single module with candidate bounds available as `p.result` |
