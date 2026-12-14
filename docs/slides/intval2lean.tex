@@ -1,9 +1,8 @@
-% Build from this directory with two passes of pdflatex intval2lean.tex.
-% Historical benchmark measurements and proof identifiers refer to Int2Lean v0.4.0.
+% Run pdflatex intval2lean.tex twice in this directory.
+% The source links identify the README and code used for this edition.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,booktabs,listings,tikz}
-\usetikzlibrary{arrows.meta}
+\usepackage{lmodern,booktabs,listings,upquote}
 \usefonttheme[onlymath]{serif}
 \definecolor{Ink}{HTML}{172F3D}
 \definecolor{Teal}{HTML}{006C66}
@@ -11,317 +10,366 @@
 \definecolor{Paper}{HTML}{FBFAF6}
 \definecolor{Slate}{HTML}{435D69}
 \definecolor{Rust}{HTML}{A34C26}
-\definecolor{Rule}{HTML}{BBCDCB}
 \setbeamercolor{normal text}{fg=Ink,bg=Paper}
 \setbeamercolor{structure}{fg=Teal}
 \setbeamertemplate{navigation symbols}{}
-\setbeamersize{text margin left=9mm,text margin right=9mm}
-\setbeamertemplate{frametitle}{\vskip5.2mm\nointerlineskip
-  {\color{Ink}\bfseries\fontsize{20}{23}\selectfont\insertframetitle\par}\vskip0.9mm}
-\setbeamertemplate{footline}{\leavevmode\hbox to \paperwidth{\hfil
-  {\color{Slate}\scriptsize\insertframenumber}\hspace{8mm}}\vskip2.6mm}
-\setbeamercolor{example text}{fg=Teal}
-\setlength{\parskip}{0pt}
-\hypersetup{pdftitle={Intval2Lean: From interval bounds to Lean theorems},pdfauthor={Intval2Lean project},
-  pdfsubject={Certificate generation in Julia and kernel verification in Lean},colorlinks=true,urlcolor=Teal}
-\newcommand{\lead}[1]{{\large #1}\par}
-\newcommand{\tagline}[1]{{\color{Teal}\bfseries #1}\par\vspace{1mm}}
-\newcommand{\smallnote}[1]{\par{\small\color{Slate}#1}\par}
-\newcommand{\codelink}[2]{\href{https://github.com/ryendo/Intval2Lean/blob/71746602e14fb258e53972c70ed8f9fbc13f4f7e/#1}{\textsf{\underline{#2}}}}
-\newcommand{\src}[2]{\vspace{2mm}\par{\scriptsize\color{Slate}Source\enspace\codelink{#1}{#2}}\par}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamertemplate{frametitle}{\vskip5mm\nointerlineskip
+  {\color{Ink}\bfseries\fontsize{19}{22}\selectfont\insertframetitle\par}}
+\newcommand{\repo}{https://github.com/ryendo/Intval2Lean}
+\newcommand{\revision}{6301c9d7b78d354bfe74dad5dd1b9b9fb49fb9af}
+\newcommand{\doclink}[2]{\href{\repo/blob/\revision/#1}{\underline{#2}}}
+\newcommand{\credit}{}
+\newcommand{\source}[2]{\renewcommand{\credit}{\doclink{#1}{#2}}}
+\setbeamertemplate{footline}{\leavevmode\hbox to \paperwidth{\hspace{10mm}%
+  {\scriptsize\color{Slate}\credit}\hfil{\scriptsize\color{Slate}\insertframenumber}\hspace{9mm}}\vskip3mm}
+\hypersetup{pdftitle={Intval2Lean: Optimized proof terms for interval matrix products},
+ pdfauthor={Intval2Lean project},pdfsubject={Generating certificates in Julia and checking them in Lean},
+ colorlinks=true,urlcolor=Teal}
 \newcommand{\key}[1]{{\color{Teal}\bfseries #1}}
-\newcommand{\negidx}{\nu_{-}}
-\newcommand{\pack}{\operatorname{pack}}
-\lstset{basicstyle=\ttfamily\fontsize{10}{12}\selectfont,columns=fullflexible,
-  keepspaces=true,showstringspaces=false,upquote=true,aboveskip=2mm,belowskip=2mm,
+\newcommand{\noteText}[1]{\par\vspace{3mm}{\color{Slate}\small #1\par}}
+\newcommand{\gap}{\par\vspace{4mm}}
+\newcommand{\eqfocus}[1]{{\color{Teal}\displaystyle #1}}
+\newcommand{\claim}{\forall X\in A,\quad \forall Y\in B,\qquad XY\in C}
+\renewcommand{\arraystretch}{1.22}
+\lstset{basicstyle=\ttfamily\fontsize{10.4}{13}\selectfont,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,upquote=true,aboveskip=2.6mm,belowskip=2.6mm,
   backgroundcolor=\color{Pale},frame=single,framerule=0pt,framesep=4pt,
   xleftmargin=4pt,xrightmargin=4pt,framexleftmargin=1pt,framexrightmargin=1pt,
-  morestring=[b]",stringstyle=\color{Rust},morecomment=[l]{\#},commentstyle=\color{Slate}}
-\title{Intval2Lean: From interval bounds to Lean theorems}
+  morestring=[b]",stringstyle=\color{Rust}}
 \begin{document}
 
-% 1
 {\setbeamercolor{background canvas}{bg=Ink}
 \begin{frame}[plain]
 \color{white}
-\vspace{4mm}
-{\color{Pale}\large Verified computation\enspace /\enspace Lean 4\enspace /\enspace Mathlib}\par
-\vspace{9mm}
-{\fontsize{36}{40}\selectfont\bfseries Intval2Lean}\par
-\vspace{1.5mm}
-{\fontsize{21}{25}\selectfont From interval bounds to Lean theorems}\par
-\vspace{8mm}
-{\color{Pale}\large From IntervalArithmetic.jl, INTLAB, or kv\\[1mm] to a proof another mathematician can replay.}\par
-\vfill
-{\color{Pale}\small Intval2Lean.jl}
+{\fontsize{37}{41}\selectfont\bfseries Intval2Lean\par}
+\vspace{2.5mm}
+{\fontsize{18}{22}\selectfont Optimized proof terms for interval matrix products\par}
+\vspace{10mm}
+{\color{Pale}\Large $\claim$\par}
+\vspace{10mm}
+{\color{Pale}Julia generates the certificate. The Lean kernel checks the proof.\par}
 \end{frame}}
 
-% 2
-\begin{frame}{What does a returned interval claim?}
-A solver returns $[-1,7]$ for a row times a column. To use this bound in a proof, we need a statement about \emph{every} admissible input.
-\vspace{2.5mm}
+\source{README.md\#getting-started}{Getting started}
+\begin{frame}[fragile]{Setting up Julia and Lean}
+Install Julia 1.10 or later in the 1.x series and Elan. The repository pins the versions of Lean, Mathlib and LeanCert.
+\gap
+\begin{lstlisting}
+git clone https://github.com/ryendo/Intval2Lean.git
+cd Intval2Lean
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+lake exe cache get
+lake build
+\end{lstlisting}
+\gap
+Start \texttt{julia -{}-project=.} in the repository root. The first example needs only Intval2Lean and Julia's standard libraries.
+\end{frame}
+
+\source{README.md\#example-usage-verify-an-interval-matrix-product}{The two-by-two example}
+\begin{frame}{What must a product enclosure guarantee?}
+Each entry of $A$ and $B$ is an interval. A real matrix $X\in A$ can take any value in each of its four intervals.
+\begin{align*}
+ A&=\begin{pmatrix}
+ [1.249,1.25]&[0.249,0.25]\\
+ [0.249,0.25]&[1.249,1.25]
+ \end{pmatrix},\\[2mm]
+ B&=\begin{pmatrix}
+ [-0.002,0.002]&[-0.001,0.001]\\
+ [-0.001,0.001]&[-0.002,0.002]
+ \end{pmatrix}.
+\end{align*}
+We seek one interval matrix $C$ that contains every possible product.
 \begin{equation*}
- A=\begin{pmatrix}x & y\end{pmatrix},\qquad
- B=\begin{pmatrix}2\\3\end{pmatrix},\qquad
- x\in[1,2],\quad y\in[-1,1]\,.
+  \eqfocus{\claim\,.}
 \end{equation*}
-\begin{center}
-\begin{tikzpicture}
-\node[fill=Pale,text=Ink,inner xsep=7mm,inner ysep=2.8mm] {\large $\displaystyle \forall x\in[1,2],\ \forall y\in[-1,1],\qquad -1\le 2x+3y\le 7\,.$};
-\end{tikzpicture}
-\end{center}
+\end{frame}
+
+\source{src/candidate.jl}{Julia candidate generator}
+\begin{frame}[fragile]{1. Julia proposes the four output intervals}
+\begin{lstlisting}
+using Intval2Lean
+A = [(1.249, 1.25) (0.249, 0.25);
+     (0.249, 0.25) (1.249, 1.25)]
+B = [(-0.002, 0.002) (-0.001, 0.001);
+     (-0.001, 0.001) (-0.002, 0.002)]
+C = product_candidate(A, B)
+\end{lstlisting}
 \vspace{1mm}
-The input boxes specify the domain. Intval2Lean exports the statement with those exact endpoints as a theorem about real matrices in Mathlib.
+Rounding the endpoints for display gives
+\begin{equation*}
+ C\approx\begin{pmatrix}
+ [-0.00275,0.00275]&[-0.00175,0.00175]\\
+ [-0.00175,0.00175]&[-0.00275,0.00275]
+ \end{pmatrix}.
+\end{equation*}
+\noteText{Lean checks the binary64 endpoints, including the small allowance Julia adds for rounding.}
 \end{frame}
 
-% 3
-\begin{frame}{From the solver to the Lean kernel}
-\begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm,lab/.style={anchor=west,inner sep=0pt,font=\bfseries\large},
- body/.style={anchor=north west,align=left,inner sep=0pt,font=\small},
- arr/.style={-{Stealth[length=2.4mm]},line width=0.9pt,color=Slate}]
-\node[lab] at (0,0) {Interval library};
-\node[lab] at (4.85,0) {Intval2Lean in Julia};
-\node[lab,text=Teal] at (10.15,0) {Lean 4};
-\draw[arr] (3.28,0.1)--(4.55,0.1);
-\draw[arr] (8.65,0.1)--(9.85,0.1);
-\node[body] at (0,-0.37) {IntervalArithmetic.jl,\\INTLAB, kv, or another library};
-\node[body] at (4.85,-0.37) {Exact endpoints, formal claim,\\proof script and witness data};
-\node[body] at (10.15,-0.37) {Script elaboration and\\kernel proof checking};
-\draw[Teal,line width=1.2pt] (9.5,0.65)--(9.5,-1.35);
-\end{tikzpicture}
-\end{center}
-\vspace{3mm}
-\lead{External interval libraries serve only to \key{propose candidate statements} and \key{precompute evidence} for proof generation.}
-\vspace{3mm}
-Every numerical output is untrusted. Lean independently verifies the full exported conclusion, checking every mathematical obligation on which the proof relies.
-\end{frame}
-
-% 4
-\begin{frame}[fragile]{Julia with IntervalArithmetic.jl}
+\source{Intval2Lean/Matrix.lean}{The enclosure lemma and its hypotheses}
+\begin{frame}[fragile]{2. Intval2Lean generates a proof}
 \begin{lstlisting}
-using IntervalArithmetic, Intval2Lean
-A = [bareinterval(1, 2) bareinterval(-1, 1)]
-B = reshape([bareinterval(2), bareinterval(3)], 2, 1)
-answer = fill(A[1]*B[1] + A[2]*B[2], 1, 1)
-
-p = product_proof(A, B, answer; name="ExternalProduct")
-write_lean("Product.lean", p)
-verify(p)
+p = product_proof(A, B, C; name="FloatProduct")
+println(p.source)
 \end{lstlisting}
-\vspace{1.5mm}
-\texttt{product\_proof} receives a fixed answer. \texttt{write\_lean} saves the theorem and its proof. \texttt{verify} invokes the pinned Lean project.
-\vspace{1.8mm}
-\smallnote{Pass rational literals such as \texttt{1//10} for exact fractions. Floating-point endpoints denote their exact stored binary values.}
-\end{frame}
-
-\begin{frame}[fragile]{The same product from INTLAB or kv}
-\tagline{MATLAB with INTLAB}
-\begin{lstlisting}
-addpath('interop/intlab', 'examples')
-intlab_product('product.toml')
-\end{lstlisting}
-\tagline{C++ with kv}
-\begin{lstlisting}
-./kv_product > product.toml
-\end{lstlisting}
-Check the resulting file from either producer.
-\begin{lstlisting}
-julia --project=. bin/intval2lean.jl check product.toml Product.lean
-\end{lstlisting}
-\smallnote{Each writer saves the exact binary64 endpoints. Any language can also supply exact fractions in the same TOML format.}
-\end{frame}
-
-% 5
-\begin{frame}[fragile]{What would make this proof fail?}
+\gap
+The generated Lean theorem quantifies over real matrices. Each argument of type \texttt{Family} includes a proof of entrywise membership.
 \begin{lstlisting}
 theorem result (A : Family inputA) (B : Family inputB) :
     Encloses output (A.val * B.val) :=
   enclosed_mul termBounds (by decide +kernel) A B
 \end{lstlisting}
-\vspace{2mm}
-\begin{columns}[T,onlytextwidth]
-\column{.48\textwidth}
-\tagline{Submitted interval $[-1,7]$}
-The two terms lie in $[2,4]$ and $[-3,3]$. Lean checks the term bounds and the endpoint sums $2-3=-1$ and $4+3=7$.
-\column{.48\textwidth}
-{\color{Rust}\bfseries Submitted interval $[-1,6]$}\par\vspace{1mm}
-Keeping both inputs fixed leaves the upper obligation $4+3\le 6$. Replay fails. The admissible point $(x,y)=(2,1)$ attains~$7$.
-\end{columns}
-\vspace{3mm}
-\smallnote{The axiom audit permits only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. It rejects \texttt{sorry} and extra numerical axioms.}
+\noteText{Here \texttt{termBounds} contains eight scalar interval witnesses, two for each output entry. Lean checks the rational inequalities they must satisfy.}
 \end{frame}
 
-% 6
-\begin{frame}{Why precompute a certificate?}
-A numerical search may try several centers, bases or preconditioners before it finds one that works. Julia can discard those trials and send just the successful witness.
-\vspace{1.8mm}
-\begin{center}
-\begin{tikzpicture}
-\node[fill=Pale,text=Ink,inner xsep=6mm,inner ysep=3mm] {$\displaystyle
-  \underbrace{\text{checked conditions on }(D,W)}_{\text{specific to these data}}
-  \quad\Longrightarrow\quad
-  \underbrace{P(D)}_{\text{submitted claim}}$};
-\end{tikzpicture}
-\end{center}
-Here $D$ contains the inputs and proposed result, and $W$ is the witness. A reusable Lean lemma proves the implication for every $D$ and $W$.
-\vspace{2.2mm}
-\smallnote{For this instance, Lean checks exact equalities and inequalities and applies the lemma. Once these checks pass, the theorem holds for the encoded data regardless of how the solver searched or rounded.}
-\end{frame}
-
-% 7
-\begin{frame}{One interval proof can cover a whole block}
-Suppose every entry of~$A$ belongs to $[-1,2]$ and every entry of~$B$ to $[3,4]$. Let~$n$ be their common inner dimension.
-\vspace{2.5mm}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\tagline{One scalar check}
-The four endpoint products are $-3,-4,6,8$. Their minimum and maximum give
-\begin{equation*}
- -4\le A_{ik} B_{kj}\le 8\,.
-\end{equation*}
-\column{.49\textwidth}
-\tagline{One general summation lemma}
-For every output position, adding the same inequalities over~$k$ gives
-\begin{equation*}
- -4n\le (AB)_{ij}\le 8n\,.
-\end{equation*}
-\end{columns}
-\vspace{2mm}
-The entries can vary independently. Julia stores the repeated boxes and dimensions once. Lean applies the block lemma with those dimensions and checks containment in the submitted output.
-\src{Intval2Lean/Quad.lean}{Block certificates in Lean}
-\end{frame}
-
-% 8
-\begin{frame}{Checking a point product one row at a time}
-For rational point matrices, Julia can clear denominators and pack each integer row as $\pack_b(v)=\sum_{j=0}^{p-1}v_j b^j$.
-\begin{equation*}
- A=\begin{pmatrix}2&-1\end{pmatrix},\quad
- B=\begin{pmatrix}1&3\\4&-2\end{pmatrix},\quad
- C=\begin{pmatrix}-2&8\end{pmatrix}\,.
-\end{equation*}
-For $b=25$, Lean checks the packed rows of~$B$ are $76$ and $-46$, and checks the identity for the proposed output row.
-\begin{equation*}
- 2(76)-(-46)=198=(-2)+25\cdot8\,.
-\end{equation*}
-\smallnote{Each integer error digit in $AB-C$ has magnitude at most $2\cdot2\cdot4+8=24<25$. A zero packed error forces its first digit to vanish modulo~25. Dividing by~25 repeats the argument for every digit.}
-\src{Intval2Lean/RadixProduct.lean}{Signed-digit uniqueness and the exact product theorem}
-\end{frame}
-
-% 9
-\begin{frame}[fragile]{Certifying the second generalized eigenvalue}
-For the symmetric pencil $Av=\lambda Bv$, give Julia the index and the closed interval returned by your solver.
+\source{Intval2Lean/Audit.lean}{Transitive axiom audit}
+\begin{frame}[fragile]{3. Lean checks the submitted claim}
 \begin{lstlisting}
-A = [4 1 0; 1 5 1; 0 1 9]
-B = [2 1 0; 1 2 0; 0 0 2]
-s = (3308373//1000000, 3308374//1000000)
-p = indexed_eigen_proof(A, 2, s; mass=B)
-verify(p)
+verify(p; expected=(A, B, C))
 \end{lstlisting}
-\vspace{1mm}
-The concrete theorem proves $B\succ0$ and
+The \texttt{expected} argument ties the proof to the original inputs and the proposed output. In this run the upper endpoint of $C_{11}$ was
 \begin{equation*}
- \textcolor{Teal}{3.308373\ \le\ \lambda_2\ \le\ 3.308374}\,.
+ \eqfocus{\frac{6341068275337701}{2305843009213693952}}
+ \;\approx\;0.0027500000000000185\,.
 \end{equation*}
-\smallnote{Indices start at one and count multiplicity in ascending order. An external solver can submit the same pencil, index and bracket in TOML. Interval inputs cover every admissible symmetric realization.}
+Verification returned \texttt{true}. The theorem depended on three axioms.
+\begin{lstlisting}
+[propext, Classical.choice, Quot.sound]
+\end{lstlisting}
+\noteText{The audit rejects additional axioms, including those introduced by an unfinished proof.}
 \end{frame}
 
-% 10
-\begin{frame}{Two endpoint counts certify the rank}
-For $B\succ0$, write $\negidx(H)$ for the number of strictly negative eigenvalues of a real symmetric matrix~$H$, counted with multiplicity.
-\begin{center}
-\begin{tikzpicture}[x=1cm,y=1cm]
-\draw[Slate,-{Stealth[length=2mm]}] (0,0)--(13,0);
-\draw[Teal,line width=2.1pt] (4.4,0)--(8.5,0);
-\fill[Teal] (4.4,0) circle (2.1pt) (8.5,0) circle (2.1pt);
-\node[above,text=Teal] at (4.4,0.07) {$\ell$};
-\node[above,text=Teal] at (8.5,0.07) {$u$};
-\node[below] at (2,-0.15) {$\#\{i:\lambda_i<\ell\}$};
-\node[below,text=Teal] at (6.45,-0.15) {$\ell\le\lambda_k\le u$};
-\node[below] at (10.75,-0.15) {$\#\{i:\lambda_i>u\}$};
-\end{tikzpicture}
-\end{center}
-\begin{equation*}
- \negidx(A-\ell B)\le k-1,\qquad \negidx(uB-A)\le n-k\,.
-\end{equation*}
-Julia prepares signed factors for the shifted matrices on the dense path. Lean checks inverse identities, residual bounds and pivot signs. Mathlib's spectral theorem connects the two counts to the ordered roots of $\det(A-tB)$.
-\src{Intval2Lean/IndexedSpectrum.lean}{The ranked eigenvalue theorem}
+\source{src/emit.jl}{Generated Lean source}
+\begin{frame}[fragile]{4. A second Lean file can use the result}
+Save the inputs, output, witnesses and proof together.
+\begin{lstlisting}
+write_lean("FloatProduct.lean", p)
+\end{lstlisting}
+Once the module is on Lean's import path, a client can specialize the theorem to the top-left entry.
+\begin{lstlisting}
+import FloatProduct
+open Intval2Lean Intval2Lean.Generated.Case_FloatProduct
+
+example (X : Family inputA) (Y : Family inputB) :
+    (output 0 0).Holds ((X.val * Y.val) 0 0) :=
+  result X Y 0 0
+\end{lstlisting}
+\noteText{Lean indexes the first row and column by zero. This proof uses no Julia computation.}
 \end{frame}
 
-% 11
-\begin{frame}{An interval pencil of order 50,000}
-Take $B=2I$ and a symmetric tridiagonal~$A$. Each adjacent coupling belongs to $[0.5,1]\times10^{-6}$. The diagonal has three consecutive groups.
-\begin{center}
-\renewcommand{\arraystretch}{1.17}
-\begin{tabular}{lrrr}
-\toprule
-Diagonal interval & $[1,1.1]$ & $[3,3]$ & $[5,5.1]$ \\
-Number of positions & $24{,}999$ & $1$ & $25{,}000$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-The sum of the absolute off-diagonal entries in any row is at most $2\times10^{-6}$. After division by~2, the middle group yields $\lambda_{25{,}000}\in[1.499999,1.500001]$. Lean checks a shared coupling bound and combines the group counts.
-\par\vspace{3mm}
+\source{README.md\#what-is-optimized-in-this-example}{The first dot product}
+\begin{frame}{Where does 0.00275 come from?}
+Treat the displayed decimals as exact for this calculation.
+\begin{equation*}
+ (XY)_{11}=X_{11}Y_{11}+X_{12}Y_{21}\,.
+\end{equation*}
+\begin{align*}
+ |X_{11}Y_{11}|&\le 1.25\cdot 0.002 =0.00250,\\
+ |X_{12}Y_{21}|&\le 0.25\cdot 0.001 =0.00025.
+\end{align*}
+Adding the two bounds gives
+\begin{equation*}
+ \eqfocus{-0.00275\le (XY)_{11}\le 0.00275\,.}
+\end{equation*}
+\noteText{In the generated file, the same reasoning uses the exact binary values of the inputs.}
+\end{frame}
+
+\source{Intval2Lean/Interval.lean}{Scalar multiplication and corner checks}
+\begin{frame}{Who computes the scalar bounds?}
+For $x\in[a,b]$ and $y\in[c,d]$, the four corner products determine the smallest interval containing $xy$.
+\begin{equation*}
+ S=\{ac,ad,bc,bd\},\qquad \min S\le xy\le\max S\,.
+\end{equation*}
+\gap
 \begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\tagline{2,194 bytes}Lean source
-\column{.31\textwidth}\tagline{2.510 s}Julia generation
-\column{.31\textwidth}\tagline{2.835 s}Lean replay
+\begin{column}{.465\textwidth}
+\key{Direct entrywise proof}\par\vspace{1.5mm}
+Lean forms the extrema, derives each product bound from the real input hypotheses and sums the bounds.
+\end{column}
+\begin{column}{.485\textwidth}
+\key{Explicit term bounds}\par\vspace{1.5mm}
+Julia supplies $[l,u]$ for each product. Lean checks that all four corners lie in $[l,u]$ and that the sums fit in $C$.
+\end{column}
 \end{columns}
-\vspace{2mm}
-\smallnote{One v0.4.0 run with prebuilt dependencies. Repeated bounds and a separated interior rank make this example compressible.}
+\gap
+Both proofs cover every admissible pair of real matrices.
 \end{frame}
 
-% 12
-\begin{frame}{How much replay work does structure save?}
-The same input boxes and proposed results were exported with two library versions. Times include a fresh Lake and Lean process.
-\vspace{2.5mm}
+\source{Intval2Lean/PackedInterval.lean}{Packed rows and componentwise comparison}
+\begin{frame}{One integer can carry an entire row}
+After scaling endpoints to integers, encode a row as
+\begin{equation*}
+ P_R(z)=z_0+z_1R+\cdots+z_{m-1}R^{m-1}\,.
+\end{equation*}
+For a two-column example, take $R=100$. The same linear combination can compute both columns at once.
+\begin{align*}
+ 2(4,6)+3(5,2)&=\eqfocus{(23,18)},\\[1mm]
+ 2\cdot604+3\cdot205&=\eqfocus{1823}=23+18\cdot100\,.
+\end{align*}
+\noteText{The signed interval checker uses powers of two, a bias and a guard bit. Lean verifies size bounds so a carry cannot corrupt a neighboring field.}
+\end{frame}
+
+\source{Intval2Lean/ConvolutionCertificate.lean}{Block convolution certificates}
+\begin{frame}{A dot product inside an integer product}
+The convolution method reverses one vector before packing. The middle coefficient then contains the dot product.
+\begin{align*}
+ &(x_0+x_1R)(y_1+y_0R)\\[1mm]
+ &\qquad=x_0y_1+\eqfocus{(x_0y_0+x_1y_1)}R+x_1y_0R^2\,.
+\end{align*}
+For $(2,3)$ and $(4,5)$ with $R=100$,
+\begin{equation*}
+ 302\cdot405=12\,\eqfocus{23}\,10
+     =12R^2+\eqfocus{23}R+10\,.
+\end{equation*}
+\noteText{All three coefficients fit below 100. This illustrates block convolution, a separate use of radix packing from the signed row benchmark.}
+\end{frame}
+
+\source{Intval2Lean/PackedInterval.lean\#L399-L418}{From checked rows to real matrix multiplication}
+\begin{frame}[fragile]{Inside the packed proof}
+\begin{lstlisting}
+q = product_proof(A, B, C; backend=:packed)
+\end{lstlisting}
+The row data include proofs of the lower and upper comparisons. A general lemma turns those facts into an enclosure for real matrices.
+\begin{lstlisting}
+theorem result (X : Family inputA) (Y : Family inputB) :
+    Encloses output (X.val * Y.val) :=
+  enclosed cfg right rows
+    (by decide +kernel) (by decide +kernel) X Y
+\end{lstlisting}
+\noteText{The final two checks prove that the scaling denominators are positive. The row proofs are in \texttt{rows}. Both versions prove the same claim about $A$, $B$ and $C$.}
+\end{frame}
+
+\source{README.md\#interval-matrix-product-benchmarks}{Order-eight benchmark}
+\begin{frame}{The same 64 intervals, four proof strategies}
+An $8\times8$ product has 64 dot products and $8^3=512$ scalar terms. All four strategies target the same inputs and output intervals.
 \begin{center}
-\renewcommand{\arraystretch}{1.25}
-\begin{tabular}{@{}lrr@{}}
+\small
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
- & \textbf{v0.3 replay} & \textbf{v0.4 replay} \\
+Proof & Witnesses & Source & Build & Replay\\
 \midrule
-Point product, $(12\!\times\!16)(16\!\times\!10)$ & 14.71 s & \textcolor{Teal}{2.19 s} \\
-Bidiagonal operator 2-norm, $n=16{,}384$ & 5.26 s & \textcolor{Teal}{1.97 s} \\
-Bidiagonal Frobenius norm, $n=16{,}384$ & 4.89 s & \textcolor{Teal}{2.28 s} \\
+Direct entrywise & 0 & 17,964 B & 14.25 s & 18.12 s\\
+Direct with \texttt{norm\_num} & 0 & 18,077 B & $>60$ s & ---\\
+Explicit term bounds & 512 & 93,974 B & 32.75 s & 37.08 s\\
+\key{Packed signed} & 0 & 25,426 B & \key{2.43 s} & \key{6.16 s}\\
 \bottomrule
 \end{tabular}
 \end{center}
-\smallnote{Medians of three replays per version with alternating order, prebuilt dependencies and two available CPU cores on an AMD Ryzen 7 H 255. Julia generation is timed separately.}
-\src{benchmark/replay_inputs.jl}{Inputs for the replay comparison}
+The explicit proof took \key{13.48 times} as long to build and \key{6.02 times} as long to replay as the packed proof.
+\noteText{Witnesses count explicit scalar intervals. Each time is one run. The \texttt{norm\_num} proof timed out during the build.}
 \end{frame}
 
-% 13
-\begin{frame}{Other claims Intval2Lean can certify}
-\begin{tabular}{@{}p{.25\textwidth}@{\hspace{5mm}}p{.69\textwidth}@{}}
-\textcolor{Teal}{\bfseries Matrix arithmetic} & Supply input and output boxes for a sum, difference or product. A right-quotient certificate also proves that the divisor is invertible. \\[3.0mm]
-\textcolor{Teal}{\bfseries Matrix norms} & \texttt{norm\_proof(A,s)} encloses the Frobenius norm by default. \texttt{opnorm\_proof(A,s)} encloses the induced 2-norm. \\[3.0mm]
-\textcolor{Teal}{\bfseries Spectra} & Choose a global spectral enclosure for all eigenvalues, or an indexed certificate for a specified rank of a symmetric definite pencil. \\[3.0mm]
-\textcolor{Teal}{\bfseries Analysis} & Polynomial ranges, derivatives, integrals and isolated scalar roots have dedicated statements and checkers. \\
+\source{README.md\#numerical-interval-multiplication}{Numerical multiplication at order 128}
+\begin{frame}{Numerical multiplication at order 128}
+Both libraries received the same two $128\times128$ binary64 interval matrices. The times are medians of nine products after warmup.
+\begin{center}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Library & Version & Compute & Total width ratio\\
+\midrule
+IntervalArithmetic.jl & 1.0.14 & 1.615 ms & 1.000000\\
+kv & 0.4.62 & 281.864 ms & 0.990191\\
+\bottomrule
 \end{tabular}
-\src{docs/operations.md}{Operation signatures, admissible domains and limits}
+\end{center}
+The kv implementation used a scalar triple loop. Its output had about \key{0.98\% less total width} than Julia's matrix product.
+\noteText{These timings cover multiplication alone. In a separate order-eight test, Lean certified the exact output from each library.}
 \end{frame}
 
-% 14
-\begin{frame}[fragile]{Replay a certificate from the repository}
-From a checkout with Julia and Elan installed, prepare the pinned dependencies once.
+\source{README.md\#scope-and-verification}{Supplied numerical product and verification environment}
+\begin{frame}{Checking all 16,384 supplied intervals}
+For the order-128 Julia product, the certificate contains an explicit lower and upper endpoint for every entry of $C$.
+\begin{equation*}
+ \eqfocus{C_{ij}^{\rm lo}\le (XY)_{ij}\le C_{ij}^{\rm hi}}
+ \qquad(1\le i,j\le128)\,.
+\end{equation*}
+\begin{center}
+\begin{tabular}{@{}rl@{}}
+\toprule
+\key{134.87 s} & Build the Lean module and audit its axioms.\\
+\key{103.31 s} & Replay the compiled module with \texttt{leanchecker}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noteText{Each wall time includes startup and imports. The checker used one logical CPU, one worker and prebuilt dependencies on an AMD Ryzen 7 H 255 with Ubuntu 26.04 LTS, Julia 1.10.14 and Lean 4.33.1.}
+\end{frame}
+
+\source{Intval2Lean/CenterRadius.lean}{Center--radius enclosure theorem}
+\begin{frame}{A formula for every entry at order 10,000}
+Write $X=A_0+E$ and $Y=B_0+F$ with midpoint matrices $A_0,B_0$ and entrywise bounds $|E|\le U$, $|F|\le V$. Expanding the product gives
+\begin{gather*}
+ D=A_0B_0,\qquad R=|A_0|V+U|B_0|+UV,\\[1mm]
+ \eqfocus{D-R\le XY\le D+R}\,.
+\end{gather*}
+\begin{center}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Order & Build & Replay\\
+\midrule
+1,024 & 7.52 s & 7.05 s\\
+10,000 & 66.24 s & 177.26 s\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noteText{Lean leaves $D$ and $R$ unevaluated. The formula covers 100 million positions without materializing or checking 100 million numerical intervals.}
+\end{frame}
+
+\source{docs/operations.md}{Operation reference and hypotheses}
+\begin{frame}{What else can Lean certify?}
+\begin{tabular}{@{}p{.34\linewidth}p{.61\linewidth}@{}}
+\toprule
+\key{Problem} & \key{Example conclusion}\\
+\midrule
+Interval geometry & $[-2,3]\cap[1,4]=[1,3]$\\[1mm]
+Entrywise functions & $f(X_{ij})\in C_{ij}$ for all $i,j$\\[1mm]
+Norms and determinants & $\ell\le\lVert X\rVert_F\le u$ or $\ell\le\det X\le u$\\[1mm]
+Linear systems & $\det X\ne 0$ and $X^{-1}Y\in C$\\[1mm]
+Generalized eigenvalues & $\ell\le\lambda_k(X,Y)\le u$ for a symmetric pencil with $Y$ positive definite\\[1mm]
+Calculus & Bounds on derivatives and integrals, or existence and uniqueness of a root\\
+\bottomrule
+\end{tabular}
+\noteText{Each theorem states its input domain and any required hypotheses.}
+\end{frame}
+
+\source{docs/benchmarks.md\#repeated-checks-across-the-operation-registry}{Session, batch and theorem comparison results}
+\begin{frame}{Sharing imports across 102 certificates}
+The benchmark covers 92 operation IDs. Lean audits each theorem in all three runs.
+\begin{center}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Execution & Julia call & Total time\\
+\midrule
+One process per proof & \texttt{verify(p)} & 196.73 s\\
+One session as proofs arrive & \texttt{verify(session,p)} & 67.11 s\\
+All proofs together & \texttt{verify(proofs)} & \key{14.31 s}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\gap
+\key{Did the statements change?}\par\vspace{1mm}
+A separate regression checked 175 public declarations. Lean accepted each earlier proof at the new theorem's type and each new proof at the earlier type.
+\end{frame}
+
+\source{README.md}{Intval2Lean on GitHub}
+\begin{frame}[fragile]{A reusable theorem for every admissible input}
+Once you have candidate intervals $C$, the same three Julia calls generate, check and save the proof.
 \begin{lstlisting}
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
-lake exe cache get
-lake build
+p = product_proof(A, B, C; name="FloatProduct")
+verify(p; expected=(A, B, C))
+write_lean("FloatProduct.lean", p)
 \end{lstlisting}
-Check the supplied pencil and save its verified module. A collaborator can replay the file in the same Lean project.
-\begin{lstlisting}
-claim=examples/indexed-eigen.toml
-julia --project=. bin/intval2lean.jl check "$claim" Eigen.lean
-lake env lean -DwarningAsError=true Eigen.lean
-\end{lstlisting}
-\vspace{1mm}
-\smallnote{A downstream proof can import a compiled certificate and apply its theorem in Mathlib. If a sufficient check fails, the candidate remains unproved.}
+\vspace{3mm}
+{\Large
+\begin{equation*}
+ \eqfocus{\claim\,.}
+\end{equation*}}
 \vspace{2mm}
-\codelink{examples/indexed_eigen.jl}{Julia examples}\qquad
-\codelink{examples/MathlibClient.lean}{Mathlib client}\qquad
-\href{https://github.com/ryendo/Intval2Lean/blob/main/docs/operations.md}{\underline{Operation guide and TOML format}}
+\begin{center}
+\doclink{README.md\#example-usage-verify-an-interval-matrix-product}{Run the example}
+\qquad
+\doclink{Intval2Lean/Matrix.lean}{Read the proof}
+\qquad
+\doclink{docs/benchmarks.md}{Explore the benchmarks}
+\end{center}
 \end{frame}
-
 \end{document}
