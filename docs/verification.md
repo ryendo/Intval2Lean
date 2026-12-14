@@ -24,6 +24,10 @@ end
 
 The session groups equal import headers and bisects rejected batches to report the original index. Set `merge_imports=true` to combine compatible headers. An individual certificate can exceed the batch byte limit.
 
+## Generate a proposal
+
+Use `p = product_proof(A,B)` to prepare a single-file proof using ordinary Float64 arithmetic. Inspect `p.result` and call `verify(p)`. The [directory method](dense-products.md#reuse-four-products-for-numerical-output) constructs a new proposal from four grid products. Its bounds can differ from the in-memory proposal. Neither method runs Lean until you call `verify`.
+
 ## Preserve the original interval product
 
 ```julia
@@ -68,4 +72,6 @@ The `:sturm` route uses the rational pivot recurrence with a two-coordinate pivo
 
 ## Repeat the checks
 
-Run `julia --project=. test/review_regressions.jl` for the focused tests. Run `julia --project=. benchmark/quality.jl measurements --verify` for paired source, payload and replay measurements. Without `--verify`, a time of −1 indicates an unmeasured check. Run `julia --project=. benchmark/regression.jl current previous` with a previous fixture directory from `benchmark/features.jl` to compare public theorem types in both directions. Use new output directories.
+Run `julia --project=. test/runtests.jl` for the standard-library suite. The candidate tests exercise rounding, cancellation, incorrect endpoints, and reuse of the four BLAS products.
+
+After [setting up the optional environment](../README.md#optional-intervalarithmeticjl-support), run `julia --project=benchmark test/intervalarithmetic.jl` for interval type conversions and external products. Run `julia --project=benchmark benchmark/quality.jl measurements --verify` for paired source, payload and replay measurements. Without `--verify`, a time of −1 indicates an unmeasured check. Run `julia --project=. benchmark/regression.jl current previous` with a previous fixture directory from `benchmark/features.jl` to compare public theorem types in both directions. Use new output directories.

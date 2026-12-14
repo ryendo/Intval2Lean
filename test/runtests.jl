@@ -1,6 +1,5 @@
 using Test
 using Intval2Lean
-using IntervalArithmetic: bareinterval, inf, sup
 using LinearAlgebra: I
 
 @testset "external results and kernel replay" begin
@@ -14,7 +13,7 @@ using LinearAlgebra: I
     @test_throws ArgumentError formalize(:add,a,a;result=a,name="invalid.name")
     @test_throws DimensionMismatch formalize(:mul,a,b;result=b)
     @test_throws ArgumentError formalize(:add,fill((2,1),1,1),ones(Int,1,1);result=ones(Int,1,1))
-    z = fill(bareinterval(0.1,0.1),1,1)
+    z = fill((0.1,0.1),1,1)
     floatproof = formalize(:add,z,zeros(Int,1,1);result=z)
     @test floatproof.result[1].lo == Rational{BigInt}(0.1)
     @test floatproof.result[1].lo != 1//10
@@ -45,6 +44,7 @@ using LinearAlgebra: I
     @test_throws ProcessFailedException verify(formalize(:eigpair,[2 1; 1 3];result=[(1,11//10),(7//2,4)]))
 end
 
+include("candidate.jl")
 include("structured.jl")
 
 include("basics.jl")
@@ -54,13 +54,11 @@ include("fast_paths.jl")
 
 include("interop.jl")
 
-include("dense_products.jl")
 include("bulk_rows.jl")
-include("directed_grid.jl")
 include("channel_products.jl")
 @test success(`lake env lean -DwarningAsError=true $(joinpath(@__DIR__, "LiteralDot.lean"))`)
-include("separable_product.jl")
 include("channel_bounds.jl")
 include("convolution_words.jl")
-include("convolution_product.jl")
+include("product_bundles.jl")
+include("checkpoint_verify.jl")
 include("review_regressions.jl")

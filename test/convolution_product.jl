@@ -39,6 +39,3 @@ using IntervalArithmetic, Test, Intval2Lean
         @test_throws ErrorException verify(emit("wrong_natural_product",c;arithmetic=:natural,compact_output=true))
     end
 end
-
-include("product_bundles.jl")
-include("checkpoint_verify.jl")

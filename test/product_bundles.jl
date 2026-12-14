@@ -29,7 +29,9 @@ using Intval2Lean, Test
 
         index = joinpath(files.directory,"modules.txt")
         original_index = read(index,String)
-        write(index,first(files.modules)*"\n")
+        # A corrected one-row product can have just one module. A duplicate
+        # always changes the index, even for that case.
+        write(index,original_index,first(files.modules),"\n")
         @test_throws ArgumentError ProductFiles(files.directory)
         @test_throws ArgumentError verify(files)
         write(index,original_index)

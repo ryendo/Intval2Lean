@@ -1,12 +1,12 @@
 module Intval2Lean
 
-using IntervalArithmetic: BareInterval, Interval, inf, sup, isempty_interval
 import LinearAlgebra
 using LinearAlgebra: SingularException, Diagonal, svd
 using SparseArrays: SparseMatrixCSC, nzrange, rowvals, nonzeros, sparse
 using TOML
 using SHA: sha256
 
+export product_candidate
 export write_packed_product, write_bulk_packed_product, ProductFiles
 export directed_grid_product, write_directed_grid_product, write_product_channels, write_separable_product
 export write_convolution_product, write_panel_product, write_corrected_product
@@ -39,13 +39,11 @@ Base.:(==)(a::Bounds,b::Bounds) = a.lo == b.lo && a.hi == b.hi
 Base.hash(a::Bounds,h::UInt) = hash(a.hi,hash(a.lo,h))
 Base.zero(::Type{Bounds}) = Bounds(0,0)
 Base.iszero(a::Bounds) = iszero(a.lo) && iszero(a.hi)
+# Extensions that accept new scalar boxes also opt in to scalar dispatch.
+is_box_scalar(x) = x isa Union{Endpoint,Tuple{Endpoint,Endpoint},Bounds}
 asbounds(x::Bounds) = x
 asbounds(x::Tuple{Endpoint,Endpoint}) = Bounds(x...)
 asbounds(x::Endpoint) = Bounds(x,x)
-function asbounds(x::Union{Interval,BareInterval})
-    !isempty_interval(x) || throw(ArgumentError("empty interval"))
-    Bounds(inf(x),sup(x))
-end
 asbounds(x) = throw(ArgumentError("expected an interval, (lo,hi) pair or exact point"))
 
 struct ProofWitnessUnavailable <: Exception
@@ -62,6 +60,7 @@ include("radix_product.jl")
 include("packed_interval.jl")
 include("bulk_rows.jl")
 include("center_radius.jl")
+include("candidate.jl")
 include("directed_grid.jl")
 include("channel_products.jl")
 include("channel_bounds.jl")
@@ -150,7 +149,7 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
             all(dense_layout,(input,only(others),result)) && plan.packed
         return packed_interval_product(input,only(others),result,name)
     end
-    if op===:eigen && result isa Union{Endpoint,Tuple{Endpoint,Endpoint},Bounds,Interval,BareInterval,ComplexBox}
+    if op===:eigen && (is_box_scalar(result) || result isa ComplexBox)
         isnothing(certificate) && backend in (:auto,:quad) || throw(ArgumentError("global spectral bounds use the block checker"))
         return global_spectrum(input,result isa ComplexBox ? result : asbounds(result),name)
     end

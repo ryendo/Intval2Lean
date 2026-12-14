@@ -32,11 +32,11 @@ Measurements used Julia 1.10.14, Lean 4.33.1 and the pinned dependencies on an A
 
 The 50,000-dimensional uniform product represents independent entries using one interval per factor. For the tiled product only the intervals repeat. General dense products with unrelated signed coefficients have different proof costs. The sizes above identify measured examples. [All three verification times for each case](../benchmark/scope-times.tsv)
 
-Reproduce the table from the repository root after `lake build`. An optional odd trial count and case names select a subset.
+Reproduce the table from the repository root after `lake build` and [setting up the optional environment](../README.md#optional-intervalarithmeticjl-support). An optional odd trial count and case names select a subset.
 
 ```sh
-julia --project=. benchmark/scope.jl /tmp/intval2lean-scope
-julia --project=. benchmark/scope.jl /tmp/intval2lean-products 3 square nonnegative uniform tiled
+julia --project=benchmark benchmark/scope.jl /tmp/intval2lean-scope
+julia --project=benchmark benchmark/scope.jl /tmp/intval2lean-products 3 square nonnegative uniform tiled
 ```
 
 ## Comparison with the previous generator

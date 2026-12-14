@@ -26,7 +26,7 @@
     values = [["$answer"]]
     """
     external = read_claim(IOBuffer(claim("f64:3fb999999999999a")))
-    native = product_proof(fill(bareinterval(0.1),1,1), fill(1,1,1), fill(0.1,1,1); name="ExactTenth")
+    native = product_proof(fill((0.1,0.1),1,1), fill(1,1,1), fill(0.1,1,1); name="ExactTenth")
     @test external.source == native.source
     @test verify(external)
     # The decimal rational 1/10 is strictly smaller than this binary64 value.

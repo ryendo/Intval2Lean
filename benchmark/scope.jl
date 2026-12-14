@@ -82,6 +82,6 @@ function replay_scope(dir; trials=3, selected=String[])
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    isempty(ARGS) && error("Usage: julia --project=. benchmark/scope.jl OUTPUT_DIRECTORY [ODD_TRIAL_COUNT [CASE ...]]")
+    isempty(ARGS) && error("Usage: julia --project=benchmark benchmark/scope.jl OUTPUT_DIRECTORY [ODD_TRIAL_COUNT [CASE ...]]")
     replay_scope(ARGS[1]; trials=length(ARGS)>=2 ? parse(Int,ARGS[2]) : 3, selected=ARGS[3:end])
 end

@@ -52,7 +52,7 @@ def run(directory, method, regime, n, args):
     row = dict(method=method, regime=regime, n=n)
     env = dict(os.environ, LEAN_NUM_THREADS="1", JULIA_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     status, _, row["julia_rss_kib"] = phase(case, "julia", [
-        "julia", "--project=.", "benchmark/dense_product.jl", str(bundle), method, regime, str(n)
+        "julia", "--project=benchmark", "benchmark/dense_product.jl", str(bundle), method, regime, str(n)
     ], args, env)
     row["status"] = "julia-" + status
     if status != "ok":

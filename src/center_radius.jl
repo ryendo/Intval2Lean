@@ -34,10 +34,8 @@ const SmallFloat = Union{Float16,Float32,Float64}
 float_cell(::Type) = false
 float_cell(::Type{<:SmallFloat}) = true
 float_cell(::Type{<:Tuple{SmallFloat,SmallFloat}}) = true
-float_cell(::Type{<:Union{Interval{T},BareInterval{T}}}) where {T<:SmallFloat} = true
 float_ends(x::SmallFloat) = (x,x)
 float_ends(x::Tuple) = x
-float_ends(x::Union{Interval,BareInterval}) = (inf(x),sup(x))
 
 const HEX_DIGITS = codeunits("0123456789abcdef")
 function put_hex!(bytes, pos, word::UInt64, digits)

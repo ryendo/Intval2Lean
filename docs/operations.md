@@ -1,6 +1,6 @@
 # Choosing a certificate
 
-Each operation takes a result computed by the caller. The default Julia API accepts IntervalArithmetic.jl objects directly. Other producers, including MATLAB with INTLAB and C++ with kv, can submit the same operation through TOML. Generation returns a `Formalization`. Call `verify(p)` to replay it or `write_lean(path,p)` to save the module. A vector of artifacts shares one Lean invocation. A scalar output can be a point, an endpoint pair, a `Bounds`, or an interval from IntervalArithmetic.jl.
+Use points, endpoint pairs or `Bounds` in the standard Julia environment. You can supply results from an ordinary numerical solver or ask `product_proof(A,B)` to propose a matrix product. `product_proof(A,B,C)` preserves the supplied endpoints. Loading [IntervalArithmetic.jl](../README.md#optional-intervalarithmeticjl-support) adds support for its interval types. MATLAB with INTLAB and C++ with kv can submit the same data through TOML. For a single-file `Formalization`, call `verify(p)` to check the claim or `write_lean(path,p)` to save the module. A vector of artifacts shares one Lean invocation.
 
 ## Interval geometry
 
@@ -60,14 +60,14 @@ C^-_{ij}\le \sum_{k=1}^{n}X_{ik}Y_{kj}\le C^+_{ij}
 ```
 
 ```julia
-using Intval2Lean, IntervalArithmetic
-A = [interval(1,2) interval(-1,1); interval(0,1) interval(2,3)]
-B = interval.([2 1; 1 -1])
-C = A * B
+using Intval2Lean
+A = [(1,2) (-1,1); (0,1) (2,3)]
+B = [2 1; 1 -1]
+C = product_candidate(A,B)
 verify(product_proof(A,B,C; backend=:packed))
 ```
 
-`IntervalArithmetic.jl` computes the four proposed intervals. For example, $(XY)_{11}=2X_{11}+X_{12}\in[1,5]$. Lean checks all four entries against the original endpoints. Vector products use the same interpretation. Given vectors $u\in U$, $v\in V$, `dot_proof(U,V,J)` certifies $\sum_i u_i v_i\in J$ and `outer_proof(U,V,C)` certifies $u_i v_j\in C_{ij}$.
+The candidate includes a small allowance for rounding. For example, $(XY)_{11}=2X_{11}+X_{12}\in[1,5]$. Lean checks all four entries against the original endpoints. Vector products use the same interpretation. Given vectors $u\in U$, $v\in V$, `dot_proof(U,V,J)` certifies $\sum_i u_i v_i\in J$ and `outer_proof(U,V,C)` certifies $u_i v_j\in C_{ij}$.
 
 | Julia entry point | Mathematical quantity |
 |---|---|

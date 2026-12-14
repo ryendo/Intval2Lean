@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
+      JULIA_LOAD_PATH: "@:@stdlib"
       OPENBLAS_NUM_THREADS: 1
       LEAN_NUM_THREADS: 2
     steps:
@@ -22,13 +23,20 @@ jobs:
           use-mathlib-cache: true
           build: true
       - run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+      - name: Check the standard-library installation
+        run: julia --project=. -e 'using Intval2Lean; @assert isnothing(Base.find_package("IntervalArithmetic"))'
       - run: julia --project=. test/runtests.jl
-      - run: julia --project=. benchmark/quality.jl measurements --verify
+      - name: Check the optional IntervalArithmetic extension
+        run: |
+          julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'
+          julia --project=benchmark test/intervalarithmetic.jl
+      - run: julia --project=benchmark benchmark/quality.jl measurements --verify
       - name: Compare existing theorem types and verify all operations
         shell: bash
         run: |
           if git cat-file -e HEAD^:benchmark/features.jl 2>/dev/null; then
             git worktree add --detach "$RUNNER_TEMP/reference" HEAD^
+            julia --project="$RUNNER_TEMP/reference" -e 'using Pkg; Pkg.instantiate()'
             julia --project="$RUNNER_TEMP/reference" "$RUNNER_TEMP/reference/benchmark/features.jl" before
             julia --project=. benchmark/regression.jl after before
           else

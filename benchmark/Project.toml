@@ -1,0 +1,7 @@
+[deps]
+IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
+Intval2Lean = "d2afa627-cc01-485f-a1e8-a216b4355b08"
+
+[compat]
+IntervalArithmetic = "1"
+julia = "1.10"

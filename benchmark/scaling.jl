@@ -110,7 +110,7 @@ function benchmark_case(label,n)
     flush(stdout)
 end
 if abspath(PROGRAM_FILE)==@__FILE__
-    length(ARGS)==2 || error("Usage: julia --project=. benchmark/scaling.jl CASE DIMENSION")
+    length(ARGS)==2 || error("Usage: julia --project=benchmark benchmark/scaling.jl CASE DIMENSION")
     println("case\tdimension\tsource_bytes\tprivate_theorems\tgeneration_s\tkernel_replay_s")
     benchmark_case(ARGS[1],parse(Int,ARGS[2]))
 end

@@ -19,6 +19,36 @@ end
 sum_proof(a,b,result;kw...)=formalize(:add,a,b;result,kw...)
 """Construct a proof of a supplied entrywise difference enclosure."""
 difference_proof(a,b,result;kw...)=formalize(:sub,a,b;result,kw...)
+"""
+    product_proof(A,B; name="Product", directory=nothing, ...)
+
+Prepare a proof for a new numerical proposal. In memory, use
+`product_candidate(A,B)`. With a fresh output directory, reuse the four
+integer-grid BLAS products for the proposal and the convolution proof.
+Use the three-argument form to check a specific C. Call `verify` on the result.
+"""
+function product_proof(A::AbstractMatrix,B::AbstractMatrix;name="Product",directory=nothing,kw...)
+    checked_name(name)
+    if isnothing(directory)
+        return product_proof(A,B,product_candidate(A,B);name,kw...)
+    end
+    proposed_bundle(directory,A,B;name,kw...)
+end
+
+function proposed_bundle(directory,A,B;name,bits::Int=14,panel_rows::Int=128,
+                         rows_per_module::Int=16,right_blocks_per_module::Int=rows_per_module,
+                         block_size::Int=gcd(size(A,2),4),compact_output::Bool=true)
+    dest=abspath(directory)
+    ispath(dest) && throw(ArgumentError("output directory already exists: $dest"))
+    mkpath(dirname(dest))
+    mktempdir(dirname(dest)) do tmp
+        channels=joinpath(tmp,"channels")
+        C=write_product_channels(channels,A,B;bits,panel_rows)
+        write_convolution_product(dest,A,B,C;name,bits,channels,rows_per_module,
+            right_blocks_per_module,block_size,compact_output)
+    end
+end
+
 """Prove the supplied product enclosure. With a directory, :auto tries a dense
 convolution certificate and falls back to exact interval products if its
 sufficient bound fails. Supplying channels fixes the convolution witnesses.

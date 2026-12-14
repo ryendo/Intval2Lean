@@ -190,15 +190,19 @@ function directed_grid_product(A::AbstractMatrix,B::AbstractMatrix,C::AbstractMa
     finish_artifact(io,:mul,GridOutput(coarse.result,gaps),name)
 end
 
+function directed_factors(A,B,bits)
+    bits >= 0 || throw(ArgumentError("fractional bits must be nonnegative"))
+    product_shape(A,B)
+    scale = big(1) << bits
+    DirectedGridMatrix(A,scale,false), DirectedGridMatrix(B,scale,false)
+end
+
 function directed_inputs(A,B,C,bits,name)
     checked_name(name)
-    bits >= 0 || throw(ArgumentError("fractional bits must be nonnegative"))
-    Base.require_one_based_indexing(A,B,C)
-    m,n = size(A)
-    size(B,1)==n && size(C)==(m,size(B,2)) || throw(DimensionMismatch("matrix product shape"))
-    min(m,n,size(B,2))>0 || throw(ArgumentError("positive dimensions required"))
-    scale = big(1) << bits
-    DirectedGridMatrix(A,scale,false), DirectedGridMatrix(B,scale,false), DirectedGridMatrix(C,scale^2,true)
+    Base.require_one_based_indexing(C)
+    size(C)==(size(A,1),size(B,2)) || throw(DimensionMismatch("matrix product shape"))
+    left,right = directed_factors(A,B,bits)
+    left,right,DirectedGridMatrix(C,left.scale*right.scale,true)
 end
 
 function grid_conclusion(io,coarse;qualifier="")

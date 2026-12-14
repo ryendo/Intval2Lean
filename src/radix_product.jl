@@ -3,7 +3,7 @@
 function point_denominator(A)
     d=big(1)
     for x in A
-        (x isa Endpoint || x isa Bounds || x isa Tuple || x isa Interval || x isa BareInterval) || return nothing
+        is_box_scalar(x) || return nothing
         v=asbounds(x)
         v.lo==v.hi || return nothing
         d=lcm(d,denominator(v.lo))

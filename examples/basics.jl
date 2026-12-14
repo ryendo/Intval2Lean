@@ -1,10 +1,9 @@
 using Intval2Lean
 using LinearAlgebra: Diagonal
-using IntervalArithmetic: interval
 
 # The caller owns the arithmetic and the enclosure. Float endpoints are imported exactly.
-a = interval(-2.0, 3.0)
-squared = a^2
+a = (-2.0, 3.0)
+squared = (0.0, maximum(abs, a)^2)
 A = Diagonal([3, 4])
 domain = (x=(1,2), y=(3,4))
 

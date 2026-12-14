@@ -1,6 +1,8 @@
 # Intval2Lean
 
-<a id="benefits"></a>Intval2Lean is a Julia library that takes the inputs and proposed result of a verified numerical computation and writes a `.lean` file containing **the mathematical claim and its proof**. The **Lean 4 kernel** checks the proof against the exact input and output bounds. You can <ins>reuse the theorem as a Mathlib lemma</ins> without trusting the verified computation library that supplied the result, such as IntervalArithmetic.jl, INTLAB, kv or GNU Octave’s interval package.
+<a id="benefits"></a>Intval2Lean turns numerical candidates into **theorems checked by the Lean 4 kernel**. Julia can propose bounds using ordinary `Float64` arithmetic and BLAS. You can also supply a result from another solver. Lean checks the proof against the exact input and output bounds, and the resulting theorem can be reused in Mathlib.
+
+**The default Julia environment uses only standard libraries.** IntervalArithmetic.jl is an optional extension. A candidate may be wrong. Treat it as a bound only after `verify` succeeds.
 
 [Verification, panel products and shared eigenvalue certificates](docs/verification.md)
 
@@ -16,7 +18,13 @@ lake exe cache get
 lake build
 ```
 
-**Verify your first certificate.** From the repository root, run the checker on the supplied interval matrix product. It saves the proof as `SquareProduct.lean`. [Example input](examples/square-product.toml)
+**Compute and verify a product.** From the repository root, run the [Float64 example](examples/float-product.jl). It checks every input and output endpoint and writes the Lean proof after verification.
+
+```sh
+julia --project=. examples/float-product.jl FloatProduct.lean
+```
+
+**Verify a supplied result.** The CLI also accepts a [saved claim](examples/square-product.toml) with fixed endpoints.
 
 ```console
 $ julia --project=. bin/intval2lean.jl check examples/square-product.toml SquareProduct.lean
@@ -34,12 +42,61 @@ Update Julia and Lean imports to `Intval2Lean` and regenerate certificates, or r
 
 ## Example Usage: Verify an interval matrix product
 
-Let $A$, $B$ and $C$ be $2\times2$ interval matrices. Write $X\in A$ when the real matrix $X$ satisfies $X_{ij}\in A_{ij}$ for every $i,j$. IntervalArithmetic.jl proposes $C$. **Intval2Lean proves that $C$ encloses every product $XY$** with $X\in A$ and $Y\in B$.
+Let $A$, $B$ and $C$ be $2\times2$ interval matrices. Write $X\in A$ when the real matrix $X$ satisfies $X_{ij}\in A_{ij}$ for every $i,j$. Julia proposes $C$ using ordinary floating-point arithmetic. **Intval2Lean proves that $C$ encloses every product $XY$** with $X\in A$ and $Y\in B$.
 
 ```math
 \forall X\in A,\quad \forall Y\in B,\quad
 (XY)_{ij}=\sum_{k=1}^{2}X_{ik}Y_{kj}\in C_{ij}
 \quad (i,j=1,2).
+```
+
+Start Julia with `julia --project=.`. Each pair `(lo, hi)` specifies a closed interval. Floating-point endpoints retain their exact stored binary values.
+
+```julia
+using Intval2Lean
+
+A = [(1.249, 1.25) (0.249, 0.25);
+     (0.249, 0.25) (1.249, 1.25)]
+B = [(-0.002, 0.002) (-0.001, 0.001);
+     (-0.001, 0.001) (-0.002, 0.002)]
+
+C = product_candidate(A, B)
+p = product_proof(A, B, C; name="FloatProduct")
+verify(p; expected=(A, B, C))
+write_lean("FloatProduct.lean", p)
+```
+
+`product_candidate` uses three ordinary matrix products and a heuristic allowance for rounding. The optional `expected` check asks Lean to compare all three decoded matrices with the original endpoint literals. If a candidate fails, inspect the bounds and the checker diagnostics. A failed check establishes no enclosure.
+
+| When you want to… | Julia call | What you get before verification |
+|---|---|---|
+| Propose a numerical product and prepare its proof | `p = product_proof(A,B)` | A single module with candidate bounds available as `p.result` |
+| Check a specific output | `p = product_proof(A,B,C)` | A claim about exactly the supplied `C`, without widening it |
+| Reuse the four BLAS products in a large proof | `p = product_proof(A,B; directory="proof")` | A directory of modules for a new numerical output on a dyadic grid |
+| Leave the bounds as exact formulas | `p = center_radius_product(A,B)` | A formula for each entry, evaluated on demand in Julia |
+
+Call `verify(p)` in each case. The two automatic numerical methods can propose different bounds. For the directory method, use a fresh path. See [dense products](docs/dense-products.md) for grid precision, limits and how to keep the numerical output.
+
+### Propose an eigenvalue bracket
+
+For other operations, pass the result of your own numerical calculation to the proof generator. Here Julia estimates the smallest eigenvalue. Lean checks the bracket and its index against the original integer matrix.
+
+```julia
+using Intval2Lean, LinearAlgebra
+
+H = [2 1; 1 3]
+λ = eigvals(Symmetric(Float64.(H)))[1]
+p = indexed_eigen_proof(H, 1, (λ - 1e-10, λ + 1e-10))
+verify(p)
+```
+
+### Optional IntervalArithmetic.jl support
+
+If you already have both packages in your Julia environment, loading them activates the extension for `Interval` and `BareInterval`. In this checkout, use the separate environment for the interval examples and reference benchmarks.
+
+```sh
+julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'
+julia --project=benchmark
 ```
 
 ```julia
@@ -55,11 +112,9 @@ verify(p)
 write_lean("SquareProduct.lean", p)
 ```
 
-The supplied matrix `C` determines the conclusion of `product_proof(A,B,C)`. Its four binary64 intervals appear in Lean with **exact rational endpoints**. For a product whose bounds can stay as formulas, `center_radius_product(A,B)` provides a separate API. It takes only the inputs and proves an interval formula for each entry. [Dense product APIs and measurements](docs/dense-products.md)
-
 ### The generated proof file
 
-This is the theorem and proof emitted by the Julia example. `Family inputA` pairs a real matrix with the proof that each entry belongs to its input interval. `Encloses output` expresses the same entrywise condition on the product. [Complete generated file](examples/SquareProduct.lean)
+The optional example above produces the supplied `SquareProduct` fixture. Its endpoints can differ from those of `FloatProduct`. `Family inputA` pairs a real matrix with the proof that each entry belongs to its input interval. `Encloses output` expresses the same entrywise condition on the product. [Complete generated file](examples/SquareProduct.lean)
 
 ```lean
 theorem result (A : Family inputA) (B : Family inputB) :
@@ -110,7 +165,7 @@ end Intval2Lean.Generated.Case_SquareProduct
 
 ## How it works
 
-An external library proposes a result. Intval2Lean translates the supplied data, builds a proof from them and submits it to Lean. The same workflow applies when the computation runs outside Julia.
+Intval2Lean translates the proposed result and the original inputs into exact Lean data. The checking step is the same whether the proposal comes from ordinary Julia arithmetic, an interval package or an external program. The following example uses MATLAB with INTLAB.
 
 **1. Compute a candidate.** In MATLAB with INTLAB initialized, this script multiplies the two interval matrices from the Julia example and exports the input and output endpoints produced in MATLAB. Run it from the repository root.
 
@@ -180,7 +235,7 @@ Each operation uses a proved lemma that turns the numerical claim into smaller c
 
 ### Interval matrix product benchmarks
 
-The dense inputs below have independently sampled binary64 intervals at every position. **Build** includes Lean startup, imports, compilation and the axiom audit, after Julia has written the certificate. **Replay** is a second measurement with Lean’s independent `leanchecker` on all generated modules. Each value is one measured run. [Inputs, timings and reproduction commands](docs/dense-products.md#measurements)
+These reference measurements use the original IntervalArithmetic.jl benchmarks. The timings do not measure the new Float64 candidate generator. The dense inputs have independently sampled binary64 intervals at every position. **Build** includes Lean startup, imports, compilation and the axiom audit, after Julia has written the certificate. **Replay** is a second measurement with Lean’s independent `leanchecker` on all generated modules. Each value is one measured run. [Inputs, timings and reproduction commands](docs/dense-products.md#measurements)
 
 | Order | What Lean proves for every entry | Build | Replay |
 |---:|---|---:|---:|

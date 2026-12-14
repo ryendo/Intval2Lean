@@ -1,29 +1,48 @@
 # Dense interval product certificates
 
-There are two different output specifications. Choose the one your downstream proof needs.
+Choose numerical bounds when your application needs explicit endpoints. If you only need an interval formula, Lean can leave the matrix products unevaluated.
 
 | Julia call | Conclusion for every real $X\in A$ and $Y\in B$ |
 |---|---|
+| `product_proof(A,B)` | Inclusion in the numerical bounds proposed by `product_candidate(A,B)`. |
+| `product_proof(A,B; directory=dir)` | Inclusion in the numerical bounds derived from the four integer products used in the proof. |
 | `product_proof(A,B,C)` | $(XY)_{ij}\in C_{ij}$ for **the supplied numerical endpoints**, at every $i,j$. |
 | `center_radius_product(A,B)` | $(XY)_{ij}\in[D_{ij}-R_{ij},D_{ij}+R_{ij}]$, with **exact rational matrix expressions** for $D$ and $R$. |
 | `center_radius_product(A,B; result=C)` | The center–radius interval is contained in the supplied $C_{ij}$ at every entry, hence $XY\in C$. Direct containment replay is useful for small cases. |
 
-```julia
-using IntervalArithmetic, Intval2Lean
+### Float64 candidates
 
-A = [interval(1.249,1.25) interval(0.249,0.25);
-     interval(0.249,0.25) interval(1.249,1.25)]
-B = [interval(-0.002,0.002) interval(-0.001,0.001);
-     interval(-0.001,0.001) interval(-0.002,0.002)]
-C = A * B
-p = product_proof(A,B,C; name="SquareProduct")
-verify(p)
-write_lean("SquareProduct.lean",p)
+```julia
+using Intval2Lean
+
+A = [(1.249,1.25) (0.249,0.25); (0.249,0.25) (1.249,1.25)]
+B = [(-0.002,0.002) (-0.001,0.001); (-0.001,0.001) (-0.002,0.002)]
+C = product_candidate(A,B)
+p = product_proof(A,B,C; name="FloatProduct")
+verify(p; expected=(A,B,C))
+write_lean("FloatProduct.lean",p)
 
 q = center_radius_product(A,B)
 verify(q)
 q.result[1,2]                      # exact rational bounds for this entry
 ```
+
+For input midpoints $A_0,B_0$ and radii $U,V$, the [candidate generator](../src/candidate.jl) evaluates the midpoint product and the two radius terms $|A_0|V$ and $U(|B_0|+V)$ with ordinary Float64 BLAS. It pads each interval according to the inner dimension and the magnitudes of the corresponding row and column. This heuristic allows for cancellation and also gives point inputs a small radius. It can fail. The proof uses the original inputs, including exact rational inputs, regardless of how the candidate was computed. If the proposal is too narrow, supply a revised `C` explicitly and verify it again.
+
+### Reuse four products for numerical output
+
+For large jobs, `product_proof(A,B; directory="proof")` uses a different proposal. It computes the four signed products described [below](#certifying-the-intervals-returned-by-a-dense-julia-product) once and constructs the output from those same integers. It removes its temporary channel files after preparing the bundle. To keep both the candidate matrix and the files for later use, run the following with fresh paths.
+
+```julia
+channels = "channels"
+C = write_product_channels(channels,A,B; bits=14)
+files = product_proof(A,B,C; directory="proof", channels, bits=14)
+verify(files)
+```
+
+The input grid has step `2.0^(-bits)`. The generator divides the lower and upper integer numerators by four, rounds down and up respectively, and scales both by `2.0^(-2bits)`. This makes the output directly representable on the proof grid. The default is 14 fractional bits. Narrow inputs may need more bits. Large coefficients or long dot products can exceed the exact-integer range of Float64 and raise `ProofWitnessUnavailable`. In that case reduce `bits`, or use the in-memory proposal and the packed checker. The four-product method can return a wider interval than a termwise product, especially for factors crossing zero. Lean checks the integer identities and both endpoint inequalities.
+
+The existing call `write_product_channels(channels,A,B,C; bits=14)` returns a diagnostic manifest for a fixed `C`. Neither call verifies a theorem. Compare the methods on the same inputs only when different output bounds are acceptable.
 
 ### Derivation
 
@@ -36,7 +55,7 @@ D_{ij}-R_{ij}\le(XY)_{ij}\le D_{ij}+R_{ij}.
 
 Here $|A_0|$ is entrywise absolute value and juxtaposition is ordinary matrix multiplication. For a single input interval $[l,h]$, the exact midpoint has radius $(h-l)/2$. For any other chosen center $c$, the radius $\max(c-l,h-c)$ covers both endpoints. The Lean structure `Cover` requires proofs of the two endpoint inequalities. The exported theorem quantifies over the original input boxes. Instantiating it leaves all four rational matrix products unevaluated. Computing a numerical entry later costs one pass over the inner dimension. [Mathlib-based proof](../Intval2Lean/CenterRadius.lean) · [Rump, *Fast interval matrix multiplication*](https://www.tuhh.de/ti3/paper/rump/Ru11a.pdf)
 
-Julia can supply externally computed centers, including rounded midpoints, with `centers=(mid.(A),mid.(B))`. Other options include `centers=:zero` and `centers=:quantized, bits=8, block=(16,16)`. For quantization Julia selects a dyadic step for each block from its maximum midpoint magnitude. Lean defines the rounded center as $2^e\lfloor m/2^e+1/2\rfloor$ and derives its covering radius from the original bounds. Arbitrary choices of centers or scales still give a sound structured theorem.
+Julia can supply externally computed centers with `centers=(X,Y)` for two point matrices `X,Y` of the corresponding shapes. Other options include `centers=:zero` and `centers=:quantized, bits=8, block=(16,16)`. For quantization Julia selects a dyadic step for each block from its maximum midpoint magnitude. Lean defines the rounded center as $2^e\lfloor m/2^e+1/2\rfloor$ and derives its covering radius from the original bounds. Arbitrary choices of centers or scales still give a sound structured theorem.
 
 ### Explicit numerical endpoints
 
@@ -128,6 +147,8 @@ The estimates assume sequential row-group compilation, comparable data widths, s
 
 ### Reproduction
 
+The historical reference runs use the [optional IntervalArithmetic.jl environment](../README.md#optional-intervalarithmeticjl-support). Instantiate it before running any of the reference commands below.
+
 Measurements used Ubuntu 26.04 LTS, an AMD Ryzen 7 H 255, Julia 1.10.14, IntervalArithmetic.jl 1.0.14, Lean 4.33.1 and the pinned Mathlib. Each process used one logical CPU, one Julia thread, one BLAS thread and one Lean worker. Candidate and certificate generation times exclude a small warm-up. Peak Julia RSS covers the producer process, including the sampled quality diagnostic. The runner uses fresh output directories, GNU time and Linux process statistics. Each limit applies per stage and per module.
 
 ```sh
@@ -137,8 +158,8 @@ taskset -c 2 python3 benchmark/dense_replay.py /tmp/large --orders 2048 4096 100
 taskset -c 2 python3 benchmark/dense_replay.py /tmp/explicit --method packed --orders 4 8 16 32 64 128 --regimes medium --timeout 70 --memory-mib 2400
 taskset -c 2 python3 benchmark/dense_replay.py /tmp/generic --method dense --orders 4 8 16 --regimes medium --timeout 50 --memory-mib 3200
 taskset -c 2 python3 benchmark/dense_replay.py /tmp/points --method radix --orders 16 32 64 --regimes medium --timeout 65 --memory-mib 2400
-julia --project=. benchmark/center_quality.jl
-julia --project=. benchmark/interval_reference.jl 32 64 128 256 512 1024
+julia --project=benchmark benchmark/center_quality.jl
+julia --project=benchmark benchmark/interval_reference.jl 32 64 128 256 512 1024
 python3 benchmark/dense_replay.py /tmp/ia --method ia-packed --orders 64 128 --regimes medium --timeout 175 --memory-mib 2800
 ```
 
@@ -200,26 +221,26 @@ mktempdir() do dir
 end
 ```
 
-With directory output, the default `backend=:auto` switches to exact packed interval products if the internally generated four-product bound does not fit in $C$ or the dyadic or binary64 integer grid is insufficient. For example, $[-1,1]\cdot[-1,1]=[-1,1]$, while the four-product bound gives $[-2,2]$. Both backends check the same submitted $C$. Use `backend=:convolution` to require this specific method. Passing `channels=...` likewise requires the supplied channel witnesses to pass.
+For a supplied `C` with directory output, the default `backend=:auto` switches to exact packed interval products if the internally generated four-product bound does not fit in $C$ or the dyadic or binary64 integer grid is insufficient. For example, $[-1,1]\cdot[-1,1]=[-1,1]$, while the four-product bound gives $[-2,2]$. Both backends check the same submitted $C$. Use `backend=:convolution` to require this specific method. Passing `channels=...` likewise requires the supplied channel witnesses to pass.
 
 The default convolution block size is the greatest common divisor of four and the inner dimension. A custom block size must divide the inner dimension. Verification cost depends on the number of blocks and the bit lengths of their packed integers.
 
 For the seeded order-10,000 case, the dense Julia product took **126.07 s**. The output file stores 100,000,000 pairs of binary64 endpoints (1.60 GB). Preparing four candidate integer products and checking their two margins numerically took **191.53 s**. All entries passed this numerical comparison. Kernel verification of the supplied output is measured separately. The input seed, interval width and operation agree with the order-10,000 formula benchmark above.
 
-The [Julia example](../examples/random-dense-product.jl) samples two dense matrices, computes `C = A * B`, then calls `product_proof(A,B,C)` and `verify` with a persistent checkpoint. Run it on Linux with a fresh output directory. The first argument sets the matrix order.
+The [Julia example](../examples/random-dense-product.jl) now uses the standard-library environment. It samples two dense matrices, proposes new bounds with the shared four-product method and calls `verify` with a persistent checkpoint. The historical times above refer to the separate IntervalArithmetic.jl calculation. Run it on Linux with a fresh output directory. The first argument sets the matrix order.
 
 ```sh
 julia --project=. examples/random-dense-product.jl 32 run-32
 julia --project=. examples/random-dense-product.jl 10000 run-10000
 ```
 
-For the measured benchmark, the following commands also save the original Julia inputs and output so that you can compare every endpoint after serialization, reuse the numerical witnesses or verify a rectangular selection at full inner dimension. Use new output paths.
+For the measured benchmark, the following commands use the optional environment and save the original Julia inputs and output so that you can compare every endpoint after serialization, reuse the numerical witnesses or verify a rectangular selection at full inner dimension. Use new output paths.
 
 ```sh
-julia --project=. benchmark/explicit_dense.jl generate run 10000
-julia --project=. benchmark/explicit_dense.jl channels run 10000 channels
-julia --project=. benchmark/explicit_dense.jl verify-panel run 10000 9831 1 123 8 panel
-julia --project=. benchmark/explicit_dense.jl prepare-full run 10000 channels certificate
+julia --project=benchmark benchmark/explicit_dense.jl generate run 10000
+julia --project=benchmark benchmark/explicit_dense.jl channels run 10000 channels
+julia --project=benchmark benchmark/explicit_dense.jl verify-panel run 10000 9831 1 123 8 panel
+julia --project=benchmark benchmark/explicit_dense.jl prepare-full run 10000 channels certificate
 python3 benchmark/audit_convolution.py certificate run --shape 10000 10000 10000 --channels channels --transforms
 python3 benchmark/check_bundle.py certificate checkpoints --build-only --native-word --memory-mib 11264
 ```

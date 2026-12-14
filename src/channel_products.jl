@@ -114,15 +114,12 @@ function check_channel_enclosures(directory,out)
     (;failures,failed_columns,first_failure,min_lower,min_upper,checked=m*p)
 end
 
-"""Precompute the four ordinary signed integer product witnesses. Numerical BLAS
-outputs are candidates. Lean independently checks integer product identities
-and the relation to the exact submitted interval data. Files are row-major,
-little-endian Int64. The manifest records the denominator of both margins."""
-function write_product_channels(directory,A,B,C;bits::Int=14,panel_rows::Int=128)
+# Write a complete set atomically, whether C was supplied or is being proposed.
+function build_channels(f,directory,left,right,panel_rows)
     panel_rows>0 || throw(ArgumentError("panel_rows must be positive"))
-    left,right,out = directed_inputs(A,B,C,bits,"Channels")
-    m,n = size(A)
-    p = size(B,2)
+    bits=left.bits
+    m,n = size(left)
+    p = size(right,2)
     height = min(m,panel_rows)
     dest = abspath(directory)
     ispath(dest) && throw(ArgumentError("output directory already exists: $dest"))
@@ -145,6 +142,22 @@ function write_product_channels(directory,A,B,C;bits::Int=14,panel_rows::Int=128
                 "absolute_sum_bound"=>stats.absolute_sum_bound)
             @info "wrote candidate integer product" file seconds=t
         end
+        result=f(tmp,info)
+        open(joinpath(tmp,"channels.toml"),"w") do io
+            TOML.print(io,info;sorted=true)
+        end
+        mv(tmp,dest)
+        result
+    end
+end
+
+"""Precompute the four ordinary signed integer product witnesses. Numerical BLAS
+outputs are candidates. Lean independently checks integer product identities
+and the relation to the exact submitted interval data. Files are row-major,
+little-endian Int64. The manifest records the denominator of both margins."""
+function write_product_channels(directory,A,B,C;bits::Int=14,panel_rows::Int=128)
+    left,right,out = directed_inputs(A,B,C,bits,"Channels")
+    build_channels(directory,left,right,panel_rows) do tmp,info
         t = @elapsed checks = check_channel_enclosures(tmp,out)
         info["numeric_comparison_s"]=t
         info["checked_entries"]=checks.checked
@@ -154,10 +167,39 @@ function write_product_channels(directory,A,B,C;bits::Int=14,panel_rows::Int=128
         info["min_lower_margin_numerator"]=string(checks.min_lower)
         info["min_upper_margin_numerator"]=string(checks.min_upper)
         info["margin_denominator"]=string(4*out.scale)
-        open(joinpath(tmp,"channels.toml"),"w") do io
-            TOML.print(io,info;sorted=true)
-        end
-        mv(tmp,dest)
         info
+    end
+end
+
+"""
+    C = write_product_channels(directory,A,B; bits=14, panel_rows=128)
+
+Compute four Float64 BLAS products on integer grids and propose endpoint pairs
+from those same witnesses. Pass `C` and `channels=directory` to the directory
+form of `product_proof` with the same precision. Only Lean verifies the result.
+The four-argument form checks an existing C and returns a manifest instead.
+"""
+function write_product_channels(directory,A::AbstractMatrix,B::AbstractMatrix;
+                                bits::Int=14,panel_rows::Int=128)
+    0 <= bits <= 537 || throw(ArgumentError("the output grid must fit in binary64"))
+    left,right=directed_factors(A,B,bits)
+    m,p=size(A,1),size(B,2)
+    build_channels(directory,left,right,panel_rows) do tmp,info
+        C=Matrix{Tuple{Float64,Float64}}(undef,m,p)
+        unit=ldexp(1.0,-2bits)
+        # Each input word from write_channel has magnitude below 2^53. The
+        # four-word sums fit Int64, and their rounded quarters fit binary64.
+        elapsed=@elapsed foreach_channel_row(tmp,m,p) do i,rows
+            mid,diff,mag_rad,rad_mag=rows
+            for j in 1:p
+                center=mid[j]+diff[j]
+                radius=mag_rad[j]+rad_mag[j]
+                lo,hi=fld(center-radius,4),cld(center+radius,4)
+                lo<=hi || throw(ProofWitnessUnavailable("unordered output at ($i,$j)"))
+                C[i,j]=(lo*unit,hi*unit)
+            end
+        end
+        info["output_generation_s"]=elapsed
+        C
     end
 end

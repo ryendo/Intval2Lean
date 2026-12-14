@@ -292,8 +292,9 @@ julia --project=. bin/intval2lean.jl check examples/quotient.toml Quotient.lean
 
 ## Examples and tests
 
+- [Float64 matrix product](../examples/float-product.jl) generates a candidate, verifies its exact input and output endpoints, and optionally saves the proof. Run `julia --project=. examples/float-product.jl`.
 - [Worked examples in Julia](../examples/basics.jl) cover matrices, norms, complex spectra and calculus. [TOML norm](../examples/norm.toml) and [TOML derivative](../examples/derivative.toml) are ready for the CLI.
 - [Mathlib consumer example](../examples/MathlibClient.lean) uses a compiled certificate module. Run `julia --project=. examples/mathlib.jl`.
-- [Small interval-arithmetic examples](../examples/generate.jl) produce sums, differences, products, right quotients, row spectral enclosures, and separated eigenvalue pairs using IntervalArithmetic.jl.
+- [Small interval-arithmetic examples](../examples/generate.jl) produce sums, differences, products, right quotients, row spectral enclosures, and separated eigenvalue pairs using IntervalArithmetic.jl. Run `julia --project=benchmark examples/generate.jl OUTPUT_DIRECTORY` in the [optional environment](../README.md#optional-intervalarithmeticjl-support).
 - [Scalable Julia example](../examples/scalable.jl) combines three proofs in one replay. [Dense tiled TOML input](../examples/tiled.toml) and [interval inverse TOML input](../examples/quotient.toml) exercise the same public CLI.
 - Run `julia --project=. -e 'using Pkg; Pkg.test()'` after `lake build`. Tests include incorrect result endpoints, singular divisors, insufficient residual radii, malformed input, and Lean coordinate checks against the original sparse data.
