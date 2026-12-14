@@ -1,6 +1,6 @@
 # Intval2Lean
 
-<a id="benefits"></a>Intval2Lean turns numerical candidates into **theorems checked by the Lean 4 kernel**. Julia can propose bounds using ordinary `Float64` arithmetic and BLAS. You can also supply a result from another solver. Lean checks the proof against the exact input and output bounds, and the resulting theorem can be reused in Mathlib.
+<a id="benefits"></a>Intval2Lean implements optimized methods for interval-matrix computations in Lean 4.**. Julia can propose bounds using ordinary `Float64` arithmetic and BLAS. You can also supply a result from another solver. Lean checks the proof against the exact input and output bounds, and the resulting theorem can be reused in Mathlib.
 
 **The default Julia environment uses only standard libraries.** IntervalArithmetic.jl is an optional extension. A candidate may be wrong. Treat it as a bound only after `verify` succeeds.
 
