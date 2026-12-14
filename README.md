@@ -640,28 +640,10 @@ kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller 
 
 #### Lean verification for larger matrices
 
-| Order | Lean certifies | Build | Replay |
-| ---: | --- | ---: | ---: |
-| 64 | 4,096 numerical intervals | 24.53 s | 22.90 s |
-| 128 | 16,384 numerical intervals | 134.87 s | 103.31 s |
-| 1,024 | center-radius formula | 7.52 s | 7.05 s |
-| 10,000 | center-radius formula | 66.24 s | 177.26 s |
-
-For the last two rows, Lean certifies
-
-$$
-D-R\le XY\le D+R,
-$$
-
-where
-
-$$
-D=A_0B_0,
-\qquad
-R=|A_0|V+U|B_0|+UV.
-$$
-
-[Reproduction details](docs/product-benchmarks.md)
+| Order | Build | Replay |
+| ---:  | ---: | ---: |
+| 1,024 | 7.52 s | 7.05 s |
+| 10,000 | 66.24 s | 177.26 s |
 
 ## Scope and verification
 
