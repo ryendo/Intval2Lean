@@ -237,7 +237,7 @@ so
 \in[-0.00275,0.00275].
 ```
 
-The two approaches prove this same fact in very different ways.
+Let us compare the **packed-certificate approach used by Intval2Lean** with a **naive direct Lean formalization** of the same interval-matrix enclosure.
 
 <table>
 <thead>
