@@ -252,7 +252,7 @@ A_{11}=[1.249,1.25],
 B_{11}=[-0.002,0.002],
 ```
 
-so Julia generates the witness
+so Julia generates the candidate
 
 ```math
 A_{11}B_{11}\subset[-0.0025,0.0025].
@@ -272,7 +272,7 @@ gives
 A_{12}B_{21}\subset[-0.00025,0.00025].
 ```
 
-These two intervals are stored in `termBounds`. Lean does not have to search for them. It only checks that each proposed term bound contains the four endpoint products, for example
+These two interval candidates are stored in `termBounds`. Lean does not have to search for them. It only checks that each proposed term bound contains the four endpoint products, for example
 
 ```math
 1.249(-0.002),\quad
