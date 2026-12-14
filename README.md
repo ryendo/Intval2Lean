@@ -63,9 +63,8 @@ AB\subset
 [-0.00175,0.00175] & [-0.00275,0.00275]
 \end{pmatrix}
 ```
-### What happens when you run the example?
 
-Start Julia from the repository root:
+To run the example, start Julia from the repository root:
 
 ```sh
 julia --project=.
