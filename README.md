@@ -647,18 +647,18 @@ Note that kv uses a scalar triple loop and produced an enclosure with about 0.98
 
 ## Scope and verification
 
-Intval2Lean supports the following interval, linear-algebra, spectral, and calculus certificates.
+Intval2Lean also supports the following interval, linear-algebra, spectral, and calculus certificates.
 
-| Feature | What Lean proves | Example calculation (Lean verification time) |
-|---|---|---|
-| [**Interval geometry**](docs/operations.md#interval-geometry) | $K=I\cap J$, $H=\mathrm{hull}(I,J)$, or $I=I_L\cup I_R$ for midpoint bisection. | Intersect $[-2,3]$ and $[1,4]$ — **1.65 s** |
-| [**Scalar and entrywise arithmetic**](docs/operations.md#scalar-functions-and-entrywise-maps) | $f(x)\in J$ on the certified domain. Entrywise, $f(X_{ij})\in C_{ij}$. For a complex result $w$, $\Re w\in I_r$ and $\Im w\in I_i$. | Bound $\sin x$ on $[-10,10]$ — **2.44 s**<br>Square each entry of a uniform interval matrix (order 50,000) — **1.96 s** |
-| [**Matrix and vector arithmetic**](docs/operations.md#vector-and-matrix-operations) | $X+Y\in C$, $X-Y\in C$, $XY\in C$, $X^\mathsf{T}\in C$, $Xv\in C$, $uv^\mathsf{T}\in C$, or $u^\mathsf{T}v\in J$. | Multiply two independently sampled $128\times128$ interval matrices and verify all 16,384 numerical output intervals — **80.13 s**. [Random dense products](docs/dense-products.md#measurements) |
-| [**Norms, reductions and determinants**](docs/operations.md#norms-reductions-and-determinants) | $q(X)\in J$ for $q(X)=\lVert X\rVert_F$, $\lVert X\rVert_{p\to p}$ ($p=1,2,\infty$), $\sum_{i,j}X_{ij}$, $\mathrm{tr}(X)$, or $\det X$. | Bound the Frobenius norm of a uniform interval matrix (order 50,000) — **2.19 s**<br>Compute a bidiagonal determinant (order 32,768) — **2.30 s** |
-| [**Linear solves, inverses and right quotients**](docs/operations.md#linear-solves-inverses-and-right-quotients) | $\det X\ne0$ and $X^{-1}Y\in C$ for a solve, or $X^{-1}\in C$ for an inverse. For a right quotient, $\det Y\ne0$ and $XY^{-1}\in C$. Condition bounds certify $\kappa_p(X)=\lVert X\rVert_{p\to p}\lVert X^{-1}\rVert_{p\to p}\in J$. | Invert a diagonal matrix (order 16,384) — **2.27 s**<br>Bound a right quotient with an interval bidiagonal divisor (order 16,384) — **5.61 s** |
-| [**Definiteness and spectra**](docs/guide.md#matrix-arithmetic-and-spectral-guarantees) | For symmetric $X$, $X\succeq0$ or $X\succ0$. Real and complex spectral enclosures give $\sigma_{\mathbb R}(X)\subseteq\bigcup_i J_i$ or $\sigma_{\mathbb C}(X)\subseteq R$. The $2\times2$ isolation checker proves $\lambda_1\in J_1$, $\lambda_2\in J_2$, and $\lambda_1<\lambda_2$. | Prove an interval diagonal matrix is positive definite (order 50,000) — **2.46 s**<br>Bound the real eigenvalues of a sparse matrix (order 50,000) — **1.99 s** |
-| [**Numbered eigenvalues**](docs/operations.md#numbered-eigenvalues) | For symmetric $X,Y$, $Y\succ0$ and $\ell\le\lambda_k(X,Y)\le u$, where the roots of $\det(X-tY)=0$ are sorted with multiplicity. The ordinary case uses $Y=I$. | Bound the 25,000th eigenvalue of a tridiagonal pencil (order 50,000) — **2.18 s** |
-| [**Expressions and calculus**](docs/operations.md#expressions-and-calculus) | $f(x)\in J$, $\partial_j f_i(x)\in C_{ij}$, $\int_a^b f(t)\,dt\in J$, or $\exists!\,x\in J,\ f(x)=0$. | Bound all 16 entries of a $4\times4$ Jacobian — **2.64 s**<br>Bound $\int_0^1 x^2\,dx$ using 16 subintervals — **2.98 s** |
+| Capability | Lean certifies | Representative benchmark | Build |
+| --- | --- | --- | ---: |
+| [**Interval geometry**](docs/operations.md#interval-geometry) | Intersection, hull, and midpoint bisection of intervals | $[-2,3]\cap[1,4]$ | **1.65 s** |
+| [**Scalar & entrywise arithmetic**](docs/operations.md#scalar-functions-and-entrywise-maps) | $f(x)\in J$ and entrywise $f(X_{ij})\in C_{ij}$, including complex real/imaginary bounds | $\sin x$ on $[-10,10]$<br>Entrywise square, order 50,000 | **2.44 s**<br>**1.96 s** |
+| [**Matrix & vector arithmetic**](docs/operations.md#vector-and-matrix-operations) | $X\pm Y$, $XY$, $X^\mathsf{T}$, $Xv$, $uv^\mathsf{T}$, and $u^\mathsf{T}v$ enclosures | Dense $128\times128$ interval product; 16,384 output intervals | **134.87 s** |
+| [**Norms, reductions & determinants**](docs/operations.md#norms-reductions-and-determinants) | Bounds for $\lVert X\rVert_F$, $\lVert X\rVert_{p\to p}$, sums, traces, and determinants | Frobenius norm, order 50,000<br>Bidiagonal determinant, order 32,768 | **2.19 s**<br>**2.30 s** |
+| [**Linear solves & inverses**](docs/operations.md#linear-solves-inverses-and-right-quotients) | $\det X\ne0$, $X^{-1}$, $X^{-1}Y$, $XY^{-1}$, and condition-number bounds | Diagonal inverse, order 16,384<br>Right quotient, order 16,384 | **2.27 s**<br>**5.61 s** |
+| [**Definiteness & spectra**](docs/guide.md#matrix-arithmetic-and-spectral-guarantees) | Positive (semi)definiteness and real/complex spectral enclosures | Positive-definite diagonal matrix, order 50,000<br>Sparse real spectrum, order 50,000 | **2.46 s**<br>**1.99 s** |
+| [**Numbered eigenvalues**](docs/operations.md#numbered-eigenvalues) | $\ell\le\lambda_k(X,Y)\le u$ for symmetric generalized eigenproblems with $Y\succ0$ | 25,000th eigenvalue of an order-50,000 tridiagonal pencil | **2.18 s** |
+| [**Expressions & calculus**](docs/operations.md#expressions-and-calculus) | Function, derivative, integral, and unique-root enclosures | $4\times4$ Jacobian<br>$\int_0^1x^2\,dx$ on 16 subintervals | **2.64 s**<br>**2.98 s** |
 
 **Computing environment.** AMD Ryzen 7 H 255, Ubuntu 26.04 LTS (x86-64), Julia 1.10.14 and Lean 4.33.1. Each checker used one logical CPU, one worker and prebuilt dependencies.
 
