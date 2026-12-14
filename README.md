@@ -38,13 +38,33 @@ Update Julia and Lean imports to `Intval2Lean` and regenerate certificates, or r
 
 ## Example Usage: Verify an interval matrix product
 
-Let $A$, $B$ and $C$ be $2\times2$ interval matrices. Write $X\in A$ when the real matrix $X$ satisfies $X_{ij}\in A_{ij}$ for every $i,j$. Julia proposes $C$ using ordinary floating-point arithmetic. **Intval2Lean proves that $C$ encloses every product $XY$** with $X\in A$ and $Y\in B$.
+Let
 
 ```math
-\forall X\in A,\quad \forall Y\in B,\quad
-(XY)_{ij}=\sum_{k=1}^{2}X_{ik}Y_{kj}\in C_{ij}
-\quad (i,j=1,2).
+A=
+\begin{pmatrix}
+[1.249,1.25] & [0.249,0.25]\\
+[0.249,0.25] & [1.249,1.25]
+\end{pmatrix},
+\qquad
+B=
+\begin{pmatrix}
+[-0.002,0.002] & [-0.001,0.001]\\
+[-0.001,0.001] & [-0.002,0.002]
+\end{pmatrix}.
 ```
+
+For every real matrices \(X\in A\) and \(Y\in B\), **Intval2Lean proves**
+
+```math
+XY\in
+\begin{pmatrix}
+[-0.00275,0.00275] & [-0.00175,0.00175]\\
+[-0.00175,0.00175] & [-0.00275,0.00275]
+\end{pmatrix}.
+```
+
+Here \(X\in A\) means that each entry \(X_{ij}\) lies in the corresponding interval \(A_{ij}\).
 
 Start Julia with `julia --project=.`. Each pair `(lo, hi)` specifies a closed interval. Floating-point endpoints retain their exact stored binary values.
 
