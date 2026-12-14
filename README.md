@@ -569,29 +569,6 @@ matrix enclosure
 </tbody>
 </table>
 
-This difference is visible in the order-8 benchmark:
-
-| Proof representation | Build | Replay |
-|---|---:|---:|
-| Direct Lean formalization | 14.25 s | 18.12 s |
-| **Packed certificate** | **2.43 s** | **6.16 s** |
-
-Both proofs were checked against the same independently reconstructed proposition.
-
-For Build time,
-
-```math
-\frac{14.25}{2.43}\approx5.86,
-```
-
-so the packed representation gives an approximately
-
-```math
-5.9\times
-```
-
-speedup in this benchmark.
-
 The optimization can therefore be summarized as
 
 ```math
@@ -615,16 +592,103 @@ rather than as a change in the underlying interval calculation.
 
 ### Interval matrix product benchmarks
 
-These reference measurements use the original IntervalArithmetic.jl benchmarks. The timings do not measure the new Float64 candidate generator. The dense inputs have independently sampled binary64 intervals at every position. **Build** includes Lean startup, imports, compilation and the axiom audit, after Julia has written the certificate. **Replay** is a second measurement with Lean’s independent `leanchecker` on all generated modules. Each value is one measured run. [Inputs, timings and reproduction commands](docs/dense-products.md#measurements)
+The benchmarks separate two different tasks:
 
-| Order | What Lean proves for every entry | Build | Replay |
+1. **computing** an interval matrix product numerically, and
+2. **certifying** the resulting enclosure as a Lean theorem.
+
+For the Lean benchmarks, **Build** includes Lean startup, imports, compilation and the axiom audit after the certificate has been generated. **Replay** independently checks the generated modules with `leanchecker`.
+
+#### Same theorem, different Lean proof representations
+
+For the same order-8 input matrices and the same 64 output intervals, the following proofs were checked against the **same independently reconstructed proposition**.
+
+| Proof representation | Scalar certificates | Lean source | Build | Replay |
+|---|---:|---:|---:|---:|
+| Direct entrywise | 0 | 17,964 B | 14.25 s | 18.12 s |
+| `norm_num` | 0 | 18,077 B | >60 s | — |
+| Explicit term bounds | 512 | 93,974 B | 32.75 s | 37.08 s |
+| **Packed signed** | **0** | **25,426 B** | **2.43 s** | **6.16 s** |
+
+In particular, replacing the explicit \(8^3=512\) scalar certificates by the packed signed representation changes
+
+```math
+32.75\ \mathrm{s}
+\longrightarrow
+2.43\ \mathrm{s},
+```
+
+giving a
+
+```math
+\boxed{13.48\times}
+```
+
+reduction in Build time. Replay changes from \(37.08\) s to \(6.16\) s, a \(6.02\times\) difference.
+
+The direct proof has the smallest source file, but the packed representation is substantially cheaper for Lean to check. Thus the optimization is in the **representation of the proof**, not in changing the theorem being proved.
+
+The naive `norm_num` version succeeds for orders 2, 3 and 4, but exceeds the 60 s limit at order 8.
+
+#### Numerical interval multiplication
+
+For numerical computation alone, the same order-128 binary64 interval matrices were evaluated by IntervalArithmetic.jl and kv. The table reports the median of nine runs after warmup.
+
+| Library | Version | Compute time | Maximum interval width | Total-width ratio |
+|---|---:|---:|---:|---:|
+| **IntervalArithmetic.jl** | 1.0.14 | **1.615 ms** | 2.95458 | 1.000000 |
+| kv | 0.4.62 | 281.864 ms | **2.92821** | **0.990191** |
+
+kv uses a scalar triple-loop implementation in this benchmark. Its output is slightly tighter: the total interval width is about \(0.98\%\) smaller than that produced by IntervalArithmetic.jl.
+
+The two libraries do not produce identical endpoints. At order 8, Intval2Lean successfully certified the actual output matrices produced by **both** libraries and independently replayed both proofs.
+
+These timings measure only numerical interval multiplication; they should not be compared directly with Lean Build times, which certify a mathematical statement about all real matrices contained in the input intervals.
+
+#### Large Lean certificates
+
+Fresh measurements for larger products are:
+
+| Order | What Lean certifies | Build | Replay |
 |---:|---|---:|---:|
-| 64 | Inclusion in all 4,096 numerical intervals from Julia’s `C = A * B` | 17.95 s | 16.48 s |
-| **128** | Inclusion in all **16,384 supplied numerical intervals** | **80.13 s** | 70.33 s |
-| 1,024 | Inclusion in the exact center–radius formula at all 1,048,576 positions | 1.93 s | 5.31 s |
-| **10,000** | Inclusion in the exact center–radius formula at all **100 million positions** | **55.07 s** | 134.94 s |
+| 64 | all \(64^2=4{,}096\) supplied numerical intervals | 24.53 s | 22.90 s |
+| **128** | all \(128^2=\mathbf{16{,}384}\) supplied numerical intervals | **134.87 s** | 103.31 s |
+| 1,024 | exact center–radius formula at \(1{,}024^2\) positions | 7.52 s | 7.05 s |
+| **10,000** | exact center–radius formula at \(10^8\) positions | **66.24 s** | 177.26 s |
 
-The **55.07 s** measurement certifies a formula for the two bounds at every position. On the same order-10,000 inputs, IntervalArithmetic.jl computed all **100 million numerical intervals in 126.07 s**. The four-product witness passed an external comparison with every submitted bound. The largest complete kernel verification of a supplied numerical output in the table is order 128. [Exact theorem, witness construction and reproduction commands](docs/dense-products.md#certifying-the-intervals-returned-by-a-dense-julia-product)
+For the order-64 and order-128 cases, Lean certifies the submitted numerical enclosure
+
+```math
+\forall X\in A,\ \forall Y\in B,
+\qquad
+XY\in C.
+```
+
+For the larger cases, Lean instead certifies the center–radius enclosure
+
+```math
+D-R\le XY\le D+R,
+```
+
+with
+
+```math
+D=A_0B_0,
+\qquad
+R=|A_0|V+U|B_0|+UV.
+```
+
+Thus the order-10,000 result covers
+
+```math
+10{,}000^2
+=
+100{,}000{,}000
+```
+
+matrix positions, but it does **not** generate and individually certify 100 million explicit numerical output intervals.
+
+All successful benchmark certificates passed Lean Build, independent replay and the axiom audit. The benchmark inputs, raw results and reproduction commands are available in [the benchmark documentation](docs/product-benchmarks.md).
 
 ## Scope and verification
 
