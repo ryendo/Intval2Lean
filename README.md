@@ -592,7 +592,7 @@ rather than as a change in the underlying interval calculation.
 
 ## Interval matrix product benchmarks
 
-For interval matrices $A,B\in\mathbb{IR}^{n\times n}$, we compute
+For unstructured dense interval matrices $A,B\in\mathbb{IR}^{n\times n}$, we compute
 
 $$
 C_{ij}=\sum_{k=1}^{n}A_{ik}B_{kj},
