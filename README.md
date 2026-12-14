@@ -232,8 +232,6 @@ julia --project=. examples/float-product.jl FloatProduct.lean
 
 the script additionally displays the candidate matrix `C` and writes the verified Lean certificate to `FloatProduct.lean`.
 
-`product_candidate` uses three ordinary matrix products and a heuristic allowance for rounding. The optional `expected` check asks Lean to compare all three decoded matrices with the original endpoint literals. If a candidate fails, inspect the bounds and the checker diagnostics. A failed check establishes no enclosure.
-
 | When you want to… | Julia call | What you get before verification |
 |---|---|---|
 | Propose a numerical product and prepare its proof | `p = product_proof(A,B)` | A single module with candidate bounds available as `p.result` |
