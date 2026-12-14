@@ -210,7 +210,7 @@ julia --project=. examples/float-product.jl FloatProduct.lean
 
 the script additionally displays the candidate matrix `C` and writes the verified Lean certificate to `FloatProduct.lean`.
 
-#### <u>**What is optimized in this example?**</u>
+## What is optimized in this example?
 
 The optimization is in **what Lean is asked to compute**.  
 For the upper-left entry,
