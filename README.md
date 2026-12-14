@@ -134,16 +134,6 @@ and returns
 true
 ```
 
-The optional
-
-```julia
-expected=(A, B, C)
-```
-
-also asks Lean to check that every encoded input and output endpoint agrees exactly with the values supplied from Julia.
-
-Thus the verification is not merely checking a recomputed floating-point result. Lean checks a theorem about the exact submitted intervals.
-
 #### 4. The verified proof is written to a Lean file
 
 ```julia
@@ -201,14 +191,6 @@ the Lean kernel accepts the theorem
         ↓
 FloatProduct.lean can be reused as a verified result
 ```
-
-If you run the provided script instead,
-
-```sh
-julia --project=. examples/float-product.jl FloatProduct.lean
-```
-
-the script additionally displays the candidate matrix `C` and writes the verified Lean certificate to `FloatProduct.lean`.
 
 ## What is optimized in this example?
 
