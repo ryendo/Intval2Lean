@@ -493,7 +493,7 @@ Both approaches prove the same proposition:
 XY\in C.
 ```
 
-For an \(n\times n\) dense product, there are
+For an $n\times n$ dense product, there are
 
 ```math
 n^2
