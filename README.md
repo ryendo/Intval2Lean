@@ -606,8 +606,6 @@ $$
 XY\in C.
 $$
 
-#### Same theorem, different proof representations
-
 The following methods prove the same theorem for the same order-8 matrices and the same 64 output intervals.
 
 | Method | Certificates | Source | Build | Replay |
