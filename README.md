@@ -415,6 +415,7 @@ Thus the optimization is not a change in the mathematical result:
 For larger dense products, Intval2Lean further uses packed integer rows, radix encodings, and panel decomposition so that Lean does not need to receive and elaborate one explicit proof object for every scalar product.
 
 
+
 ### Interval matrix product benchmarks
 
 These reference measurements use the original IntervalArithmetic.jl benchmarks. The timings do not measure the new Float64 candidate generator. The dense inputs have independently sampled binary64 intervals at every position. **Build** includes Lean startup, imports, compilation and the axiom audit, after Julia has written the certificate. **Replay** is a second measurement with Lean’s independent `leanchecker` on all generated modules. Each value is one measured run. [Inputs, timings and reproduction commands](docs/dense-products.md#measurements)
