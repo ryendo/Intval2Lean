@@ -234,141 +234,330 @@ the script additionally displays the candidate matrix `C` and writes the verifie
 
 #### <u>**What is optimized in this example?**</u>
 
-The key optimization is that Lean does **not** search for the interval product or recompute the floating-point calculation. Julia first computes useful intermediate bounds, and Lean only verifies the exact inequalities needed to justify them.
-
-Consider the upper-left entry:
+The optimization is in **what Lean is asked to compute**.  
+For the upper-left entry,
 
 ```math
-(AB)_{11}
-=
-A_{11}B_{11}+A_{12}B_{21}.
+(AB)_{11}=A_{11}B_{11}+A_{12}B_{21},
 ```
 
-Ignoring the last binary digits for readability,
+Intval2Lean computes useful bounds outside Lean and turns the remaining work into exact rational comparisons.
+
+<table>
+<tr>
+<th width="50%">Intval2Lean: optimized certificate</th>
+<th width="50%">Direct formalization in Lean</th>
+</tr>
+
+<tr>
+<td valign="top">
+
+Julia first computes
 
 ```math
-A_{11}=[1.249,1.25],
-\qquad
-B_{11}=[-0.002,0.002].
-```
-
-Julia supplies the intermediate bound
-
-```math
-A_{11}B_{11}\subset[-0.0025,0.0025].
-```
-
-Lean verifies this bound by checking the four endpoint products:
-
-```math
--0.0025 \le 1.249(-0.002) \le 0.0025,
-```
-
-```math
--0.0025 \le 1.249(0.002) \le 0.0025,
-```
-
-```math
--0.0025 \le 1.25(-0.002) \le 0.0025,
-```
-
-```math
--0.0025 \le 1.25(0.002) \le 0.0025.
-```
-
-Similarly,
-
-```math
-A_{12}=[0.249,0.25],
-\qquad
-B_{21}=[-0.001,0.001],
-```
-
-and Julia supplies
-
-```math
-A_{12}B_{21}\subset[-0.00025,0.00025].
-```
-
-Lean checks the corresponding four endpoint products in exactly the same way.
-
-These intermediate bounds are stored in `termBounds`. Once they are verified, Lean only has to check that their sum fits inside the proposed output interval:
-
-```math
--0.00275
-\le
--0.0025-0.00025,
+A_{11}B_{11}
+\subset [-0.0025,0.0025]
 ```
 
 and
 
 ```math
-0.0025+0.00025
+A_{12}B_{21}
+\subset [-0.00025,0.00025].
+```
+
+In the actual generator, this is essentially
+
+```julia
+termwitness(A[1,1], B[1,1])
+termwitness(A[1,2], B[2,1])
+```
+
+where `termwitness` computes
+
+```julia
+p = (
+    x.lo * y.lo,
+    x.lo * y.hi,
+    x.hi * y.lo,
+    x.hi * y.hi
+)
+
+Bounds(extrema(p)...)
+```
+
+Thus Julia has already selected the useful intermediate intervals before Lean starts checking the proof.
+
+</td>
+<td valign="top">
+
+Without these witnesses, Lean would have to construct the interval-product argument from the original assumptions
+
+```math
+1.249\le x\le1.25,
+\qquad
+-0.002\le y\le0.002
+```
+
+and derive a bound for
+
+```math
+xy.
+```
+
+For every scalar product it must reason about the four endpoint combinations
+
+```math
+1.249(-0.002),
+\quad
+1.249(0.002),
+\quad
+1.25(-0.002),
+\quad
+1.25(0.002),
+```
+
+determine their minimum and maximum, and then construct the corresponding interval proof inside Lean.
+
+For the whole matrix, this reasoning must be repeated for all eight scalar products.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+The generated witness `termBounds` therefore already contains, schematically,
+
+```text
+termBounds[1,1,1] =
+    [-0.0025,  0.0025]
+
+termBounds[1,1,2] =
+    [-0.00025, 0.00025]
+
+...
+```
+
+Lean is not asked to find these intervals.
+
+</td>
+<td valign="top">
+
+A direct proof would instead have to introduce the real matrix entries and their interval assumptions, for example schematically
+
+```lean
+have hA11 := A.property 0 0
+have hB11 := B.property 0 0
+
+-- derive a bound for
+-- A.val 0 0 * B.val 0 0
+
+have hprod1 :
+    -0.0025 ≤ A.val 0 0 * B.val 0 0 ∧
+    A.val 0 0 * B.val 0 0 ≤ 0.0025 := by
+  ...
+```
+
+and similarly construct `hprod2`, followed by the proof for their sum.
+
+The `...` is precisely the interval arithmetic that Intval2Lean avoids regenerating separately for each numerical certificate.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+Lean receives the proposed first product interval and checks only
+
+```math
+-0.0025
+\le 1.249(-0.002)
+\le 0.0025,
+```
+
+```math
+-0.0025
+\le 1.249(0.002)
+\le 0.0025,
+```
+
+```math
+-0.0025
+\le 1.25(-0.002)
+\le 0.0025,
+```
+
+```math
+-0.0025
+\le 1.25(0.002)
+\le 0.0025.
+```
+
+These are exact rational comparisons.
+
+</td>
+<td valign="top">
+
+Lean would instead carry the quantified real variables through the multiplication argument:
+
+```math
+x ∈ [1.249,1.25]
+y ∈ [-0.002,0.002]
+
+        ↓
+
+-0.0025 ≤ x*y ≤ 0.0025
+```
+
+This requires applying the order properties of real multiplication, including the relevant sign cases, before reaching the numerical inequalities.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+For the dot product, Lean then checks just
+
+```math
+-0.00275
+\le
+-0.0025 + (-0.00025)
+```
+
+and
+
+```math
+0.0025 + 0.00025
 \le
 0.00275.
 ```
 
-This proves
+Hence
 
 ```math
-(AB)_{11}\in[-0.00275,0.00275].
+(AB)_{11}
+\in[-0.00275,0.00275].
 ```
 
-The other three entries are checked in exactly the same way. For this `2 × 2` product, Lean therefore checks
+</td>
+<td valign="top">
+
+The direct proof must first construct
+
+```lean
+hprod1 :
+  -0.0025 ≤ A₁₁ * B₁₁ ∧
+              A₁₁ * B₁₁ ≤ 0.0025
+
+hprod2 :
+  -0.00025 ≤ A₁₂ * B₂₁ ∧
+               A₁₂ * B₂₁ ≤ 0.00025
+```
+
+and only then derive
+
+```lean
+-0.00275 ≤
+    A₁₁ * B₁₁ + A₁₂ * B₂₁
+
+A₁₁ * B₁₁ + A₁₂ * B₂₁
+    ≤ 0.00275
+```
+
+for arbitrary real entries satisfying the input bounds.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+All of this numerical checking is compressed into
+
+```lean
+enclosed_mul termBounds
+  (by decide +kernel) A B
+```
+
+The generated theorem is
+
+```lean
+theorem result
+    (A : Family inputA)
+    (B : Family inputB) :
+    Encloses output (A.val * B.val) :=
+  enclosed_mul termBounds
+    (by decide +kernel) A B
+```
+
+`by decide +kernel` checks the finite rational certificate.
+
+</td>
+<td valign="top">
+
+A direct numerical proof would contain the entrywise product reasoning itself:
+
+```text
+input inequalities
+      ↓
+real multiplication bounds
+      ↓
+sign cases
+      ↓
+bounds for each scalar product
+      ↓
+bounds for each sum
+      ↓
+four output-entry bounds
+      ↓
+matrix enclosure
+```
+
+Much more of the numerical argument therefore appears inside the Lean proof that must be elaborated and checked.
+
+</td>
+</tr>
+</table>
+
+For this `2 × 2` example, the Intval2Lean certificate reduces the numerical part to
 
 ```text
 8 scalar interval products
-    → 4 endpoint products for each
-    → lower and upper inclusion for each endpoint product
+    × 4 endpoint products
+    × 2 containment inequalities
+= 64 exact rational inequalities
 
-4 output entries
-    → one lower-bound check
-    → one upper-bound check
+4 output intervals
+    × 2 sum inequalities
+= 8 exact rational inequalities
+
+Total: 72 exact rational inequalities
 ```
 
-so the numerical part of the proof is reduced to **72 exact rational inequalities**.
-
-The generated Lean proof itself is then very small:
-
-```lean
-theorem result (A : Family inputA) (B : Family inputB) :
-    Encloses output (A.val * B.val) :=
-  enclosed_mul termBounds (by decide +kernel) A B
-```
-
-Here `enclosed_mul` is a general theorem proved once in Lean. The generated certificate supplies only the numerical witnesses `termBounds`, while
-
-```lean
-by decide +kernel
-```
-
-checks the corresponding exact rational inequalities.
-
-The theorem `enclosed_mul` then turns these finite checks into the statement
-
-```math
-X\in A,\quad Y\in B
-\quad\Longrightarrow\quad
-XY\in C
-```
-
-for arbitrary real matrices `X` and `Y` satisfying the input interval bounds.
-
-So the division of labor is:
+The important distinction is therefore
 
 ```text
-Julia
-  computes candidate bounds
-  computes the intermediate witnesses
-  emits exact rational data
-          ↓
-Lean
-  checks the endpoint inequalities
-  applies the general interval-multiplication theorem
-          ↓
-Lean kernel
-  verifies the resulting proof term
+        Intval2Lean                         Direct Lean proof
+
+find good bounds in Julia              find/prove bounds in Lean
+          ↓                                      ↓
+store them as witnesses                reason about real products
+          ↓                                      ↓
+check rational inequalities            handle multiplication/order logic
+          ↓                                      ↓
+apply enclosed_mul                     construct entrywise bounds
+          ↓                                      ↓
+kernel checks certificate              kernel checks larger proof
 ```
+
+The numerical result is the same. What changes is the **proof representation presented to Lean**.
+
+This distinction becomes more important for large matrices. The simple `2 × 2` example uses explicit `termBounds`, while larger dense products can use packed certificates that combine many numerical checks. In the repository benchmark for the same supplied order-8 interval product, the generic term-by-term certificate required **19.97 s**, whereas the packed signed certificate required **2.29 s** to build and check in Lean.
+
+Thus “optimized proof terms” means that Intval2Lean chooses a representation of the numerical evidence that is substantially cheaper for Lean to verify, without changing the mathematical theorem being certified.
 
 The exact generated file uses rational numbers representing the original binary64 endpoints, rather than the shortened decimals displayed above.
 
