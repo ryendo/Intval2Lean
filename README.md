@@ -592,139 +592,86 @@ rather than as a change in the underlying interval calculation.
 
 ### Interval matrix product benchmarks
 
-For interval matrices \(A,B\in\mathbb{IR}^{n\times n}\), we compute the interval matrix product
+For interval matrices \(A,B\in\mathbb{IR}^{n\times n}\), we compute
 
 \[
 C_{ij}
 =
-\sum_{k=1}^n A_{ik}B_{kj},
+\sum_{k=1}^{n} A_{ik}B_{kj},
 \]
 
 and certify in Lean that
 
 \[
-\boxed{
-\forall X\in A,\ \forall Y\in B,\qquad XY\in C.
-}
+\forall X\in A,\quad
+\forall Y\in B,\quad
+XY\in C.
 \]
 
-#### Proof representation
+#### Same theorem, different proof representations
 
-The following methods prove the **same theorem** for the same order-8 matrices and the same \(8^2=64\) output intervals.
+The following methods prove the same theorem for the same order-8 matrices and the same 64 output intervals.
 
-| Proof representation | Scalar certificates | Source | Build | Replay |
-|---|---:|---:|---:|---:|
+| Method | Certificates | Source | Build | Replay |
+| --- | ---: | ---: | ---: | ---: |
 | Direct entrywise | 0 | 17.9 kB | 14.25 s | 18.12 s |
 | `norm_num` | 0 | 18.1 kB | >60 s | — |
-| Explicit term bounds | \(8^3=512\) | 94.0 kB | 32.75 s | 37.08 s |
+| Explicit term bounds | 512 | 94.0 kB | 32.75 s | 37.08 s |
 | **Packed signed** | **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
 
-Thus, for the same theorem,
+Replacing the 512 explicit scalar certificates by the packed representation gives
 
 \[
-\boxed{
 32.75\ \mathrm{s}
-\longrightarrow
-2.43\ \mathrm{s}
+\;\longrightarrow\;
+2.43\ \mathrm{s},
 \qquad
-(13.48\times)
-}
+13.48\times
 \]
 
-when explicit scalar certificates are replaced by the packed signed representation.
+for Build time.
 
-#### Numerical computation
+#### Numerical interval multiplication
 
-For the same order-128 binary64 interval matrices, the numerical libraries compute \(C=A B\). Times are medians of nine runs after warmup.
+For the same order-128 binary64 interval matrices:
 
-| Library | Version | \(A B\) | Total-width ratio |
-|---|---:|---:|---:|
-| **IntervalArithmetic.jl** | 1.0.14 | **1.615 ms** | 1.000000 |
+| Library | Version | Time | Total-width ratio |
+| --- | --- | ---: | ---: |
+| IntervalArithmetic.jl | 1.0.14 | **1.615 ms** | 1.000000 |
 | kv | 0.4.62 | 281.864 ms | **0.990191** |
 
-kv uses a scalar triple loop and produces a slightly tighter enclosure (about \(0.98\%\) smaller total width). Intval2Lean successfully certified the outputs produced by both libraries at order 8.
+Times are medians of nine runs after warmup. kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
+
+At order 8, Intval2Lean successfully certified the output matrices produced by both libraries.
 
 #### Larger Lean verification
 
-| \(n\) | Certified statement | Build | Replay |
-|---:|---|---:|---:|
-| 64 | \(4{,}096\) supplied intervals | 24.53 s | 22.90 s |
-| 128 | \(16{,}384\) supplied intervals | 134.87 s | 103.31 s |
-| 1,024 | center–radius formula at \(1{,}024^2\) positions | 7.52 s | 7.05 s |
-| 10,000 | center–radius formula at \(10^8\) positions | 66.24 s | 177.26 s |
+| Order | Lean certifies | Build | Replay |
+| ---: | --- | ---: | ---: |
+| 64 | 4,096 numerical intervals | 24.53 s | 22.90 s |
+| 128 | 16,384 numerical intervals | 134.87 s | 103.31 s |
+| 1,024 | center-radius formula | 7.52 s | 7.05 s |
+| 10,000 | center-radius formula | 66.24 s | 177.26 s |
 
 For the last two rows, Lean certifies
 
 \[
 D-R\le XY\le D+R,
-\qquad
-D=A_0B_0,\qquad
-R=|A_0|V+U|B_0|+UV,
 \]
 
-rather than individually generating \(n^2\) numerical output intervals.
+where
 
-**Build** includes Lean startup, imports, compilation and the axiom audit; **Replay** is an independent `leanchecker` verification. [Reproduction details](docs/product-benchmarks.md).
-
-#### Numerical interval multiplication
-
-For numerical computation alone, the same order-128 binary64 interval matrices were evaluated by IntervalArithmetic.jl and kv. The table reports the median of nine runs after warmup.
-
-| Library | Version | Compute time | Maximum interval width | Total-width ratio |
-|---|---:|---:|---:|---:|
-| **IntervalArithmetic.jl** | 1.0.14 | **1.615 ms** | 2.95458 | 1.000000 |
-| kv | 0.4.62 | 281.864 ms | **2.92821** | **0.990191** |
-
-kv uses a scalar triple-loop implementation in this benchmark. Its output is slightly tighter: the total interval width is about \(0.98\%\) smaller than that produced by IntervalArithmetic.jl.
-
-The two libraries do not produce identical endpoints. At order 8, Intval2Lean successfully certified the actual output matrices produced by **both** libraries and independently replayed both proofs.
-
-These timings measure only numerical interval multiplication; they should not be compared directly with Lean Build times, which certify a mathematical statement about all real matrices contained in the input intervals.
-
-#### Large Lean certificates
-
-Fresh measurements for larger products are:
-
-| Order | What Lean certifies | Build | Replay |
-|---:|---|---:|---:|
-| 64 | all \(64^2=4{,}096\) supplied numerical intervals | 24.53 s | 22.90 s |
-| **128** | all \(128^2=\mathbf{16{,}384}\) supplied numerical intervals | **134.87 s** | 103.31 s |
-| 1,024 | exact center–radius formula at \(1{,}024^2\) positions | 7.52 s | 7.05 s |
-| **10,000** | exact center–radius formula at \(10^8\) positions | **66.24 s** | 177.26 s |
-
-For the order-64 and order-128 cases, Lean certifies the submitted numerical enclosure
-
-```math
-\forall X\in A,\ \forall Y\in B,
-\qquad
-XY\in C.
-```
-
-For the larger cases, Lean instead certifies the center–radius enclosure
-
-```math
-D-R\le XY\le D+R,
-```
-
-with
-
-```math
+\[
 D=A_0B_0,
 \qquad
 R=|A_0|V+U|B_0|+UV.
-```
+\]
 
-Thus the order-10,000 result covers
+The order-10,000 theorem therefore covers \(10^8\) matrix positions without generating and individually certifying \(10^8\) numerical output intervals.
 
-```math
-10{,}000^2
-=
-100{,}000{,}000
-```
+**Build** includes Lean startup, imports, compilation and the axiom audit. **Replay** is an independent `leanchecker` verification.
 
-matrix positions, but it does **not** generate and individually certify 100 million explicit numerical output intervals.
-
-All successful benchmark certificates passed Lean Build, independent replay and the axiom audit. The benchmark inputs, raw results and reproduction commands are available in [the benchmark documentation](docs/product-benchmarks.md).
+[Reproduction details](docs/product-benchmarks.md)
 
 ## Scope and verification
 
