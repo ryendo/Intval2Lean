@@ -87,7 +87,7 @@ verify(p; expected=(A, B, C))
 write_lean("FloatProduct.lean", p)
 ```
 
-The computation proceeds in four stages.
+The computation proceeds in four stages:
 
 #### 1. Julia proposes a numerical enclosure
 
