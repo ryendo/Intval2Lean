@@ -196,45 +196,68 @@ FloatProduct.lean can be reused as a verified result
 
 The numerical result is the same. What changes is the **proof representation presented to Lean**.
 
-For example, the upper-left entry is
+For example, consider the upper-left entry
 
 ```math
-(AB)_{11}=A_{11}B_{11}+A_{12}B_{21}.
+(AB)_{11}
+=
+A_{11}B_{11}+A_{12}B_{21}.
 ```
 
-A direct Lean proof can derive this enclosure from the original interval assumptions.
-Intval2Lean instead performs the numerical search outside Lean and encodes the resulting checks in a **packed certificate** that is cheaper for the Lean kernel to verify.
-
-\<table> \<tr> \<th width="50%">Intval2Lean: packed certificate\</th> \<th width="50%">Direct Lean formalization\</th> \</tr>
-
-\<tr> \<td valign="top">
-
-Julia first determines useful numerical bounds, for example
+With the intervals above,
 
 ```math
 A_{11}B_{11}
-\subset [-0.0025,0.0025]
-```
-
-and
-
-```math
+\subset [-0.0025,0.0025],
+\qquad
 A_{12}B_{21}
-\subset [-0.00025,0.00025].
+\subset [-0.00025,0.00025],
 ```
 
-For the dot product this gives
+and hence
 
 ```math
 (AB)_{11}
 \in[-0.00275,0.00275].
 ```
 
-These numerical bounds are found **before Lean starts checking the proof**.
+The difference is **how this fact is presented to Lean**.
 
-\</td> \<td valign="top">
+### Packed certificate
 
-Lean starts only from the original assumptions, for example
+Intval2Lean performs the numerical work outside Lean. For large dense products, it does not emit a separate proof object for every scalar product.
+
+Instead, many numerical checks are combined using **packed integer rows and radix encodings**:
+
+```text
+numerical bounds computed outside Lean
+                ↓
+      encode many values together
+                ↓
+         packed integer rows
+                ↓
+     Lean checks packed arithmetic
+                ↓
+        certified matrix bound
+```
+
+The generated proof has the form
+
+```lean
+theorem result
+    (X : Family inputA)
+    (Y : Family inputB) :
+    Encloses output (X.val * Y.val) :=
+  enclosed cfg right rows
+    (by decide +kernel)
+    (by decide +kernel) X Y
+```
+
+Thus Lean does not have to rediscover the useful numerical bounds. It verifies a compact certificate encoding many of those checks at once.
+
+### Direct Lean formalization
+
+A direct proof starts from the original real interval assumptions, for example
 
 ```math
 1.249\le x\le1.25,
@@ -242,45 +265,15 @@ Lean starts only from the original assumptions, for example
 -0.002\le y\le0.002,
 ```
 
-and must derive
+and derives
 
 ```math
--0.0025\le xy\le0.0025.
+-0.0025\le xy\le0.0025
 ```
 
-This requires reasoning about multiplication of real intervals and the relevant order/sign cases inside Lean.
+inside Lean.
 
-\</td>
-\</tr>
-
-\<tr> \<td valign="top">
-
-For large dense products, Intval2Lean does not emit a separate interval witness for every scalar product.
-
-Instead, many numerical values are encoded together using **packed integer rows and radix representations**.
-
-Schematically,
-
-```text
-bounds for many products
-        ↓
-pack into integer rows
-        ↓
-Lean checks packed arithmetic
-        ↓
-decode certified bounds
-        ↓
-matrix enclosure
-```
-
-Thus one arithmetic check can certify many elementary numerical relations at once.
-
-\</td>
-\<td valign="top">
-
-A direct proof keeps the real matrix entries explicitly in the proof.
-
-For example, it must construct statements of the form
+Schematically, the proof must construct statements such as
 
 ```lean
 have hprod1 :
@@ -294,7 +287,7 @@ have hprod2 :
   ...
 ```
 
-and then prove
+and then derive
 
 ```lean
 -0.00275 ≤
@@ -304,54 +297,27 @@ A₁₁ * B₁₁ + A₁₂ * B₂₁
     ≤ 0.00275.
 ```
 
-The same reasoning is repeated entry by entry.
-
-\</td> \</tr>
-
-\<tr> \<td valign="top">
-
-The packed generated proof has the form
-
-```lean
-theorem result
-    (X : Family inputA)
-    (Y : Family inputB) :
-    Encloses output (X.val * Y.val) :=
-  enclosed cfg right rows
-    (by decide +kernel)
-    (by decide +kernel) X Y
-```
-
-The large numerical certificate is reduced to finite computations on encoded integers and exact rational bounds.
-
-The Lean kernel checks the resulting proof.
-
-\</td>
-\<td valign="top">
-
-The direct proof instead contains the interval-product reasoning itself:
+This requires Lean to carry the real variables through the multiplication and order arguments:
 
 ```text
 input interval assumptions
-        ↓
+          ↓
 real multiplication bounds
-        ↓
-order / sign reasoning
-        ↓
+          ↓
+order and sign reasoning
+          ↓
 bounds for scalar products
-        ↓
+          ↓
 bounds for dot products
-        ↓
-bounds for every output entry
-        ↓
+          ↓
+bounds for output entries
+          ↓
 matrix enclosure
 ```
 
-Much more of the numerical argument must therefore be elaborated and represented directly inside Lean.
+### Same theorem, different proof representation
 
-\</td> \</tr> \</table>
-
-The two approaches prove the **same matrix-enclosure statement**:
+Both approaches prove the same statement:
 
 ```math
 \forall X\in A,\ \forall Y\in B,
@@ -359,32 +325,30 @@ The two approaches prove the **same matrix-enclosure statement**:
 XY\in C.
 ```
 
-The difference is where the numerical work is represented:
+The difference is
 
 ```text
-          Packed certificate                    Direct Lean proof
+Packed certificate                    Direct Lean proof
 
-find useful bounds outside Lean             derive bounds inside Lean
-              ↓                                      ↓
-encode many checks together                 reason about real products
-              ↓                                      ↓
-packed integer arithmetic                   handle order and sign cases
-              ↓                                      ↓
-small number of kernel checks               construct entrywise bounds
-              ↓                                      ↓
-kernel verifies certificate                 kernel verifies full proof
+compute bounds outside Lean           derive bounds inside Lean
+          ↓                                      ↓
+pack many checks together             reason about real products
+          ↓                                      ↓
+integer/radix certificate             handle order and sign cases
+          ↓                                      ↓
+kernel checks certificate             construct entrywise bounds
 ```
 
-This difference is already visible in the order-8 benchmark:
+This difference is visible in the order-8 benchmark:
 
-| Proof representation      |      Build |     Replay |
-| ------------------------- | ---------: | ---------: |
-| Direct Lean formalization |    14.25 s |    18.12 s |
-| **Packed certificate**    | **2.43 s** | **6.16 s** |
+| Proof representation | Build | Replay |
+|---|---:|---:|
+| Direct Lean formalization | 14.25 s | 18.12 s |
+| **Packed certificate** | **2.43 s** | **6.16 s** |
 
 Both versions were checked against the same independently reconstructed proposition.
 
-For Build time, the packed representation reduces
+For Build time,
 
 ```math
 14.25\ \mathrm{s}
@@ -392,7 +356,7 @@ For Build time, the packed representation reduces
 2.43\ \mathrm{s},
 ```
 
-an approximately
+which is approximately a
 
 ```math
 5.9\times
@@ -400,7 +364,7 @@ an approximately
 
 speedup.
 
-Thus the optimization is not a change in the mathematical result:
+In other words,
 
 ```math
 \boxed{
@@ -412,7 +376,7 @@ Thus the optimization is not a change in the mathematical result:
 }
 ```
 
-For larger dense products, Intval2Lean further uses packed integer rows, radix encodings, and panel decomposition so that Lean does not need to receive and elaborate one explicit proof object for every scalar product.
+For larger dense products, Intval2Lean uses packed integer rows, radix encodings, and panel decomposition to avoid emitting one explicit proof object for every scalar product.
 
 
 
