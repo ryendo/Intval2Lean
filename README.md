@@ -615,6 +615,8 @@ The following methods prove the same theorem for the same order-8 matrices and t
 | Explicit term bounds | 512 | 94.0 kB | 32.75 s | 37.08 s |
 | **Packed signed** | **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
 
+Here, **Certificates** is the number of explicit scalar interval witnesses stored in the proof, **Source** is the size of the generated Lean file, **Build** is the time to compile and audit it with Lean, and **Replay** is the time for an independent leanchecker verification.
+
 For the same theorem, replacing the $8^3=512$ explicit scalar certificates by the packed representation gives
 
 $$
