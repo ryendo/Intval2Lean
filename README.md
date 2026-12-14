@@ -1,6 +1,6 @@
 # Intval2Lean
 
-<a id="benefits"></a> **Intval2Lean** is a Julia library that generates optimized proof terms for linear algebra computations on interval matrices, designed to be checked efficiently by the Lean kernel.
+<a id="benefits"></a> **Intval2Lean** is a Julia library that generates <u>**optimized proof terms**</u> for linear algebra computations on interval matrices, designed to be checked efficiently by the <u>**Lean kernel**</u>.
 
 ## Getting started
 
