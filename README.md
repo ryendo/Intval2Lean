@@ -57,12 +57,11 @@ B=
 **Intval2Lean generates an optimized Lean proof term certifying**
 
 ```math
-XY\in
+AB\subset
 \begin{pmatrix}
 [-0.00275,0.00275] & [-0.00175,0.00175]\\
 [-0.00175,0.00175] & [-0.00275,0.00275]
 \end{pmatrix}
-\qquad (X\in A,\;Y\in B).
 ```
 
 Start Julia with `julia --project=.`. Each pair `(lo, hi)` specifies a closed interval. Floating-point endpoints retain their exact stored binary values.
