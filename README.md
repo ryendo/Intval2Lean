@@ -590,23 +590,21 @@ The optimization can therefore be summarized as
 
 rather than as a change in the underlying interval calculation.
 
-## Interval matrix product benchmarks
+### Interval matrix product benchmarks
 
-For interval matrices \(A,B\in\mathbb{IR}^{n\times n}\), we compute
+For interval matrices $A,B\in\mathbb{IR}^{n\times n}$, we compute
 
-\[
-C_{ij}
-=
-\sum_{k=1}^{n} A_{ik}B_{kj},
-\]
+$$
+C_{ij}=\sum_{k=1}^{n}A_{ik}B_{kj},
+$$
 
 and certify in Lean that
 
-\[
-\forall X\in A,\quad
-\forall Y\in B,\quad
+$$
+\forall X\in A,\qquad
+\forall Y\in B,\qquad
 XY\in C.
-\]
+$$
 
 #### Same theorem, different proof representations
 
@@ -619,28 +617,26 @@ The following methods prove the same theorem for the same order-8 matrices and t
 | Explicit term bounds | 512 | 94.0 kB | 32.75 s | 37.08 s |
 | **Packed signed** | **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
 
-Replacing the 512 explicit scalar certificates by the packed representation gives
+For the same theorem, replacing the $8^3=512$ explicit scalar certificates by the packed representation gives
 
-\[
+$$
 32.75\ \mathrm{s}
-\;\longrightarrow\;
-2.43\ \mathrm{s},
+\longrightarrow
+2.43\ \mathrm{s}
 \qquad
-13.48\times
-\]
-
-for Build time.
+(13.48\times).
+$$
 
 #### Numerical interval multiplication
 
-For the same order-128 binary64 interval matrices:
+For the same order-128 binary64 interval matrices, the numerical libraries compute $C=AB$. Times are medians of nine runs after warmup.
 
 | Library | Version | Time | Total-width ratio |
 | --- | --- | ---: | ---: |
 | IntervalArithmetic.jl | 1.0.14 | **1.615 ms** | 1.000000 |
 | kv | 0.4.62 | 281.864 ms | **0.990191** |
 
-Times are medians of nine runs after warmup. kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
+kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
 
 At order 8, Intval2Lean successfully certified the output matrices produced by both libraries.
 
@@ -655,19 +651,19 @@ At order 8, Intval2Lean successfully certified the output matrices produced by b
 
 For the last two rows, Lean certifies
 
-\[
+$$
 D-R\le XY\le D+R,
-\]
+$$
 
 where
 
-\[
+$$
 D=A_0B_0,
 \qquad
 R=|A_0|V+U|B_0|+UV.
-\]
+$$
 
-The order-10,000 theorem therefore covers \(10^8\) matrix positions without generating and individually certifying \(10^8\) numerical output intervals.
+The order-10,000 theorem covers $10^8$ matrix positions without generating and individually certifying $10^8$ numerical output intervals.
 
 **Build** includes Lean startup, imports, compilation and the axiom audit. **Replay** is an independent `leanchecker` verification.
 
