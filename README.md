@@ -636,7 +636,7 @@ For the same order-128 binary64 interval matrices, the numerical libraries compu
 | [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl) | 1.0.14 | **1.615 ms** | 1.000000 |
 | [kv](https://verifiedby.me/kv/) | 0.4.62 | 281.864 ms | **0.990191** |
 
-kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width. At order 8, Intval2Lean successfully certified the output matrices produced by both libraries.
+Note that kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
 
 #### Lean verification for larger matrices
 
