@@ -13,8 +13,21 @@ boxesdef(io, name, M) = def(io, name, "Boxes $(size(M,1)) $(size(M,2))", matrixl
 ratsdef(io, name, M) = def(io, name, "Rats $(size(M,1)) $(size(M,2))", matrixlit(M))
 function termsdef(io, name, T)
     m, p, n = size(T)
-    value = vec(vec(vec(lit(T[i,j,k]) for k in 1:n) for j in 1:p) for i in 1:m)
-    def(io, name, "Terms $m $n $p", value)
+    dot(i,j) = vec(lit(T[i,j,k]) for k in 1:n)
+    # Lean's compiler can exceed its recursion limit on a single large
+    # literal (including the 12×12 dense regression). Keep small files
+    # unchanged and give larger rows or individual dots their own definitions.
+    function part(label, type, value, count)
+        count <= 256 && return value
+        print(io, "private ")
+        def(io, label, type, value)
+        label
+    end
+    function row(i)
+        cells = vec(part("$(name)Dot$(i)_$j", "Fin $n → Box", dot(i,j), p*n) for j in 1:p)
+        part("$(name)Row$i", "Fin $p → Fin $n → Box", cells, length(T))
+    end
+    def(io, name, "Terms $m $n $p", vec(row(i) for i in 1:m))
 end
 
 function emit_operation(io, op, a, b, s, cert)

@@ -34,6 +34,14 @@ using LinearAlgebra: Symmetric, eigvals
     @test verify(indexed_eigen_proof(H,1,(λ-1e-10,λ+1e-10)))
 end
 
+@testset "dense certificate with a large rectangular witness row" begin
+    a = reshape(collect(-7:9),1,17)
+    b = [k-2j for k in 1:17, j in 1:16]
+    c = a*b
+    p = product_proof(a,b,c; backend=:dense)
+    @test verify(p; expected=(a,b,c))
+end
+
 @testset "reuse four products to propose C" begin
     mktempdir() do root
         a = [(-0.1,0.3) (0.25,1.0); (-0.5,0.75) (1.0,1.0)]
