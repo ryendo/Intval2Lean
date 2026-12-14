@@ -196,128 +196,295 @@ FloatProduct.lean can be reused as a verified result
 
 The numerical result is the same. What changes is the **proof representation presented to Lean**.
 
-For example, consider the upper-left entry
+For example,
 
 ```math
 (AB)_{11}
 =
-A_{11}B_{11}+A_{12}B_{21}.
+A_{11}B_{11}+A_{12}B_{21},
 ```
 
-With the intervals above,
+with
+
+```math
+A_{11}=[1.249,1.25],
+\qquad
+A_{12}=[0.249,0.25],
+```
+
+and
+
+```math
+B_{11}=[-0.002,0.002],
+\qquad
+B_{21}=[-0.001,0.001].
+```
+
+Hence
 
 ```math
 A_{11}B_{11}
-\subset [-0.0025,0.0025],
+\subset[-0.0025,0.0025],
 \qquad
 A_{12}B_{21}
-\subset [-0.00025,0.00025],
+\subset[-0.00025,0.00025],
 ```
 
-and hence
+so
 
 ```math
 (AB)_{11}
 \in[-0.00275,0.00275].
 ```
 
-The difference is **how this fact is presented to Lean**.
+The two approaches prove this same fact in very different ways.
 
-### Packed certificate
+<table>
+<thead>
+<tr>
+<th width="50%">Intval2Lean: packed certificate</th>
+<th width="50%">Direct Lean formalization</th>
+</tr>
+</thead>
 
-Intval2Lean performs the numerical work outside Lean. For large dense products, it does not emit a separate proof object for every scalar product.
+<tbody>
 
-Instead, many numerical checks are combined using **packed integer rows and radix encodings**:
+<tr>
+<td valign="top">
 
-```text
-numerical bounds computed outside Lean
-                ↓
-      encode many values together
-                ↓
-         packed integer rows
-                ↓
-     Lean checks packed arithmetic
-                ↓
-        certified matrix bound
-```
+<b>1. Numerical bounds are chosen before Lean runs.</b>
 
-The generated proof has the form
+Julia computes the four endpoint products for
 
-```lean
-theorem result
+<pre><code>A₁₁B₁₁</code></pre>
+
+namely
+
+<pre><code>1.249 × (-0.002)
+1.249 ×   0.002
+1.25  × (-0.002)
+1.25  ×   0.002
+</code></pre>
+
+and obtains
+
+<pre><code>A₁₁B₁₁ ⊆ [-0.0025, 0.0025].
+</code></pre>
+
+Likewise,
+
+<pre><code>A₁₂B₂₁ ⊆ [-0.00025, 0.00025].
+</code></pre>
+
+Thus the dot-product enclosure is already numerically known:
+
+<pre><code>-0.0025 + (-0.00025)
+    = -0.00275
+
+ 0.0025 + 0.00025
+    =  0.00275.
+</code></pre>
+
+Lean is not asked to discover these bounds.
+
+</td>
+
+<td valign="top">
+
+<b>1. Lean starts from quantified real variables.</b>
+
+Lean knows only
+
+<pre><code>1.249 ≤ x₁ ≤ 1.25
+-0.002 ≤ y₁ ≤ 0.002
+
+0.249 ≤ x₂ ≤ 0.25
+-0.001 ≤ y₂ ≤ 0.001
+</code></pre>
+
+and must prove
+
+<pre><code>-0.00275
+    ≤ x₁*y₁ + x₂*y₂
+    ≤ 0.00275.
+</code></pre>
+
+It must first establish
+
+<pre><code>-0.0025 ≤ x₁*y₁ ≤ 0.0025
+
+-0.00025 ≤ x₂*y₂ ≤ 0.00025
+</code></pre>
+
+for arbitrary real numbers satisfying the input assumptions.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+<b>2. Many scalar checks are encoded as integer data.</b>
+
+Instead of storing every scalar proof separately, the packed backend places many numerical coefficients into a radix representation.
+
+Schematically, integers
+
+<pre><code>z₀, z₁, ..., zₘ₋₁
+</code></pre>
+
+are represented by one integer
+
+<pre><code>Z = z₀ + z₁ R + z₂ R² + ··· + zₘ₋₁ Rᵐ⁻¹,
+</code></pre>
+
+for a radix <code>R</code> chosen large enough to separate the encoded coefficients.
+
+Thus a whole row of numerical data can be represented by one packed integer rather than many independent Lean expressions.
+
+</td>
+
+<td valign="top">
+
+<b>2. Each scalar product appears explicitly in the proof.</b>
+
+For the first term Lean constructs something of the form
+
+<pre><code>have h₁ :
+    -0.0025 ≤ x₁*y₁ ∧
+                x₁*y₁ ≤ 0.0025 := by
+  ...
+</code></pre>
+
+and separately
+
+<pre><code>have h₂ :
+    -0.00025 ≤ x₂*y₂ ∧
+                 x₂*y₂ ≤ 0.00025 := by
+  ...
+</code></pre>
+
+The proof objects corresponding to these real inequalities are represented and elaborated individually.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+<b>3. Integer multiplication checks several coefficients at once.</b>
+
+The key packing idea is that multiplication of radix-encoded integers contains many coefficient products simultaneously.
+
+Schematically,
+
+<pre><code>X = x₀ + x₁R + x₂R² + ···
+Y = y₀ + y₁R + y₂R² + ···
+</code></pre>
+
+gives
+
+<pre><code>XY
+ = x₀y₀
+ + (x₀y₁ + x₁y₀)R
+ + (x₀y₂ + x₁y₁ + x₂y₀)R²
+ + ··· .
+</code></pre>
+
+The coefficients are convolution sums.
+
+This lets one exact integer computation encode many elementary multiply-and-add relations that would otherwise appear separately in the Lean proof.
+
+</td>
+
+<td valign="top">
+
+<b>3. Lean performs the multiply-and-add reasoning explicitly.</b>
+
+After proving the two product bounds, Lean still has to combine them:
+
+<pre><code>h₁.lower + h₂.lower
+    ≤ x₁*y₁ + x₂*y₂
+
+x₁*y₁ + x₂*y₂
+    ≤ h₁.upper + h₂.upper
+</code></pre>
+
+numerically,
+
+<pre><code>-0.0025 + (-0.00025)
+    ≤ x₁*y₁ + x₂*y₂
+
+x₁*y₁ + x₂*y₂
+    ≤ 0.0025 + 0.00025.
+</code></pre>
+
+Finally Lean proves
+
+<pre><code>-0.00275
+    ≤ x₁*y₁ + x₂*y₂
+    ≤ 0.00275.
+</code></pre>
+
+This construction is repeated for the other matrix entries.
+
+</td>
+</tr>
+
+<tr>
+<td valign="top">
+
+<b>4. Lean checks a compact certificate.</b>
+
+For the packed backend the final proof has the form
+
+<pre><code>theorem result
     (X : Family inputA)
     (Y : Family inputB) :
     Encloses output (X.val * Y.val) :=
   enclosed cfg right rows
     (by decide +kernel)
     (by decide +kernel) X Y
-```
+</code></pre>
 
-Thus Lean does not have to rediscover the useful numerical bounds. It verifies a compact certificate encoding many of those checks at once.
+The two <code>by decide +kernel</code> calls check finite propositions about the packed integer data.
 
-### Direct Lean formalization
+The general theorem <code>enclosed</code> then converts those verified integer relations into the desired statement about real matrix multiplication.
 
-A direct proof starts from the original real interval assumptions, for example
+</td>
 
-```math
-1.249\le x\le1.25,
-\qquad
--0.002\le y\le0.002,
-```
+<td valign="top">
 
-and derives
+<b>4. Lean checks the real-variable derivation itself.</b>
 
-```math
--0.0025\le xy\le0.0025
-```
+The proof has the schematic structure
 
-inside Lean.
-
-Schematically, the proof must construct statements such as
-
-```lean
-have hprod1 :
-    -0.0025 ≤ A₁₁ * B₁₁ ∧
-                A₁₁ * B₁₁ ≤ 0.0025 := by
-  ...
-
-have hprod2 :
-    -0.00025 ≤ A₁₂ * B₂₁ ∧
-                 A₁₂ * B₂₁ ≤ 0.00025 := by
-  ...
-```
-
-and then derive
-
-```lean
--0.00275 ≤
-    A₁₁ * B₁₁ + A₁₂ * B₂₁
-
-A₁₁ * B₁₁ + A₁₂ * B₂₁
-    ≤ 0.00275.
-```
-
-This requires Lean to carry the real variables through the multiplication and order arguments:
-
-```text
-input interval assumptions
+<pre><code>1.249 ≤ x₁ ≤ 1.25
+-0.002 ≤ y₁ ≤ 0.002
           ↓
-real multiplication bounds
-          ↓
-order and sign reasoning
-          ↓
-bounds for scalar products
-          ↓
-bounds for dot products
-          ↓
-bounds for output entries
-          ↓
-matrix enclosure
-```
+-0.0025 ≤ x₁*y₁ ≤ 0.0025
 
-### Same theorem, different proof representation
+0.249 ≤ x₂ ≤ 0.25
+-0.001 ≤ y₂ ≤ 0.001
+          ↓
+-0.00025 ≤ x₂*y₂ ≤ 0.00025
 
-Both approaches prove the same statement:
+          ↓
+
+-0.00275
+≤ x₁*y₁ + x₂*y₂
+≤ 0.00275
+</code></pre>
+
+The kernel therefore checks a substantially larger proof representation containing the individual real-order arguments.
+
+</td>
+</tr>
+
+</tbody>
+</table>
+
+Both approaches prove the same proposition:
 
 ```math
 \forall X\in A,\ \forall Y\in B,
@@ -325,19 +492,81 @@ Both approaches prove the same statement:
 XY\in C.
 ```
 
-The difference is
+For an \(n\times n\) dense product, there are
 
-```text
-Packed certificate                    Direct Lean proof
-
-compute bounds outside Lean           derive bounds inside Lean
-          ↓                                      ↓
-pack many checks together             reason about real products
-          ↓                                      ↓
-integer/radix certificate             handle order and sign cases
-          ↓                                      ↓
-kernel checks certificate             construct entrywise bounds
+```math
+n^2
 ```
+
+output entries and
+
+```math
+n^3
+```
+
+scalar products
+
+```math
+X_{ik}Y_{kj}
+```
+
+appearing in the dot products.
+
+A direct or explicit term-by-term representation therefore exposes essentially
+
+```math
+n^3
+```
+
+individual multiplication bounds to Lean.
+
+The packed representation instead groups many such numerical relations into radix-encoded integer computations before they reach the kernel.
+
+<table>
+<thead>
+<tr>
+<th width="50%">Packed certificate</th>
+<th width="50%">Direct Lean proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td valign="top">
+
+<pre><code>numerical endpoint products
+          ↓
+integer scaling / encoding
+          ↓
+z₀ + z₁R + z₂R² + ···
+          ↓
+packed integer multiplication
+          ↓
+many coefficient checks at once
+          ↓
+general enclosure theorem
+</code></pre>
+
+</td>
+
+<td valign="top">
+
+<pre><code>real interval assumptions
+          ↓
+bound XᵢₖYₖⱼ
+          ↓
+repeat for n³ products
+          ↓
+sum n terms for each entry
+          ↓
+repeat for n² entries
+          ↓
+matrix enclosure
+</code></pre>
+
+</td>
+</tr>
+</tbody>
+</table>
 
 This difference is visible in the order-8 benchmark:
 
@@ -346,39 +575,42 @@ This difference is visible in the order-8 benchmark:
 | Direct Lean formalization | 14.25 s | 18.12 s |
 | **Packed certificate** | **2.43 s** | **6.16 s** |
 
-Both versions were checked against the same independently reconstructed proposition.
+Both proofs were checked against the same independently reconstructed proposition.
 
 For Build time,
 
 ```math
-14.25\ \mathrm{s}
-\longrightarrow
-2.43\ \mathrm{s},
+\frac{14.25}{2.43}\approx5.86,
 ```
 
-which is approximately a
+so the packed representation gives an approximately
 
 ```math
 5.9\times
 ```
 
-speedup.
+speedup in this benchmark.
 
-In other words,
+The optimization can therefore be summarized as
 
 ```math
 \boxed{
-\text{same theorem}
-\;+\;
-\text{different proof representation}
-\;\Longrightarrow\;
-\text{different kernel verification cost}
+\begin{array}{c}
+\text{same inputs}\\
+\text{same output enclosure}\\
+\text{same Lean theorem}
+\end{array}
+\qquad
+\text{but}
+\qquad
+\begin{array}{c}
+\text{different certificate}\\
+\text{representation}
+\end{array}
 }
 ```
 
-For larger dense products, Intval2Lean uses packed integer rows, radix encodings, and panel decomposition to avoid emitting one explicit proof object for every scalar product.
-
-
+rather than as a change in the underlying interval calculation.
 
 ### Interval matrix product benchmarks
 
