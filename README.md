@@ -63,14 +63,22 @@ AB\subset
 [-0.00175,0.00175] & [-0.00275,0.00275]
 \end{pmatrix}
 ```
+### What happens when you run the example?
 
-Start Julia with `julia --project=.`. Each pair `(lo, hi)` specifies a closed interval. Floating-point endpoints retain their exact stored binary values.
+Start Julia from the repository root:
+
+```sh
+julia --project=.
+```
+
+Then run:
 
 ```julia
 using Intval2Lean
 
 A = [(1.249, 1.25) (0.249, 0.25);
      (0.249, 0.25) (1.249, 1.25)]
+
 B = [(-0.002, 0.002) (-0.001, 0.001);
      (-0.001, 0.001) (-0.002, 0.002)]
 
@@ -79,139 +87,151 @@ p = product_proof(A, B, C; name="FloatProduct")
 verify(p; expected=(A, B, C))
 write_lean("FloatProduct.lean", p)
 ```
-### What does Intval2Lean actually check?
 
-```math
-\color{#0969DA}{\textbf{Julia: generate numerical witnesses}}
+The computation proceeds in four stages.
+
+#### 1. Julia proposes a numerical enclosure
+
+```julia
+C = product_candidate(A, B)
 ```
 
-For the \((1,1)\)-entry,
+returns a `2 × 2` matrix of `Float64` endpoint pairs, approximately
 
-```math
-\color{#0969DA}{
-[1.249,1.25]\cdot[-0.002,0.002]
-\subseteq
-[-0.0025,0.0025]
-}
+```text
+[(-0.00275, 0.00275)  (-0.00175, 0.00175);
+ (-0.00175, 0.00175)  (-0.00275, 0.00275)]
 ```
 
-and
+Internally, the bounds are widened slightly to account for ordinary floating-point rounding. The last few binary digits may therefore depend on the BLAS and hardware environment.
 
-```math
-\color{#0969DA}{
-[0.249,0.25]\cdot[-0.001,0.001]
-\subseteq
-[-0.00025,0.00025].
-}
+At this stage, `C` is only a numerical candidate. It has not yet been proved correct.
+
+#### 2. Intval2Lean generates a Lean proof
+
+```julia
+p = product_proof(A, B, C; name="FloatProduct")
 ```
 
-Julia writes these intervals to Lean as `termBounds`.
+creates a `Formalization` object containing the proposed result together with generated Lean source code.
 
-```math
-\color{#1A7F37}{\textbf{Lean: check each product witness exactly}}
+You can inspect the generated theorem with
+
+```julia
+println(p.source)
 ```
 
-Lean checks the four endpoint products of the first interval product:
-
-```math
-\color{#1A7F37}{
--0.0025
-\le 1.249(-0.002)=-0.002498
-\le 0.0025,
-}
-```
-
-```math
-\color{#1A7F37}{
--0.0025
-\le 1.249(0.002)=0.002498
-\le 0.0025,
-}
-```
-
-```math
-\color{#1A7F37}{
--0.0025
-\le 1.25(-0.002)=-0.0025
-\le 0.0025,
-}
-```
-
-```math
-\color{#1A7F37}{
--0.0025
-\le 1.25(0.002)=0.0025
-\le 0.0025.
-}
-```
-
-It checks the second product in the same way.
-
-```math
-\color{#1A7F37}{\textbf{Lean: check that the witnesses imply the proposed output}}
-```
-
-```math
-\color{#1A7F37}{
--0.00275
-\le
--0.0025-0.00025
-=
--0.00275,
-}
-```
-
-```math
-\color{#1A7F37}{
-0.0025+0.00025
-=
-0.00275
-\le
-0.00275.
-}
-```
-
-Hence Lean proves
-
-```math
-\color{#1A7F37}{
-(XY)_{11}\in[-0.00275,0.00275].
-}
-```
-
-The generated Lean proof is
+The central proof has the form
 
 ```lean
-enclosed_mul termBounds (by decide +kernel) A B
+theorem result (A : Family inputA) (B : Family inputB) :
+    Encloses output (A.val * B.val) :=
+  enclosed_mul termBounds (by decide +kernel) A B
 ```
 
-where
+Here:
+
+- `inputA` and `inputB` contain the exact binary values of the original `Float64` endpoints;
+- `output` contains the exact binary values of the proposed bounds in `C`;
+- `termBounds` contains interval witnesses for the individual products appearing in each dot product;
+- `by decide +kernel` checks the resulting exact rational inequalities inside Lean.
+
+#### 3. Lean verifies the claim
+
+```julia
+verify(p; expected=(A, B, C))
+```
+
+runs Lean on the generated certificate.
+
+A successful run prints an axiom audit such as
+
+```text
+'Intval2Lean.Generated.Case_FloatProduct.result' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+```
+
+and returns
+
+```julia
+true
+```
+
+The optional
+
+```julia
+expected=(A, B, C)
+```
+
+also asks Lean to check that every encoded input and output endpoint agrees exactly with the values supplied from Julia.
+
+Thus the verification is not merely checking a recomputed floating-point result. Lean checks a theorem about the exact submitted intervals.
+
+#### 4. The verified proof is written to a Lean file
+
+```julia
+write_lean("FloatProduct.lean", p)
+```
+
+returns
+
+```text
+"FloatProduct.lean"
+```
+
+and writes a standalone Lean module containing the inputs, witnesses, result bounds, and proof.
+
+Its essential structure is
+
+```lean
+import Intval2Lean.Matrix
+
+namespace Intval2Lean.Generated.Case_FloatProduct
+
+def inputA : Boxes 2 2 := ...
+def inputB : Boxes 2 2 := ...
+def termBounds : Terms 2 2 2 := ...
+def output : Boxes 2 2 := ...
+
+theorem result (A : Family inputA) (B : Family inputB) :
+    Encloses output (A.val * B.val) :=
+  enclosed_mul termBounds (by decide +kernel) A B
+
+#intval2lean_check result
+#print axioms result
+
+end Intval2Lean.Generated.Case_FloatProduct
+```
+
+The resulting theorem says
 
 ```math
-\color{#0969DA}{
-\texttt{termBounds}
-\quad\text{is generated by Julia},
-}
+\forall X \in A,\quad
+\forall Y \in B,\quad
+XY \in C.
 ```
 
-while
+So the full workflow is
 
-```math
-\color{#1A7F37}{
-\texttt{by decide +kernel}
-\quad\text{checks the exact rational inequalities in Lean}.
-}
+```text
+Julia computes a candidate C
+        ↓
+Intval2Lean generates witnesses and a Lean proof term
+        ↓
+Lean checks the exact input, witness, and output inequalities
+        ↓
+the Lean kernel accepts the theorem
+        ↓
+FloatProduct.lean can be reused as a verified result
 ```
 
-Finally, the proved theorem `enclosed_mul` lifts these finite checks to
+If you run the provided script instead,
 
-```math
-\color{#1A7F37}{
-\forall X\in A,\quad
-\forall Y\in B,\quad
-XY\in C.
-}
+```sh
+julia --project=. examples/float-product.jl FloatProduct.lean
 ```
+
+the script additionally displays the candidate matrix `C` and writes the verified Lean certificate to `FloatProduct.lean`.
 
 `product_candidate` uses three ordinary matrix products and a heuristic allowance for rounding. The optional `expected` check asks Lean to compare all three decoded matrices with the original endpoint literals. If a candidate fails, inspect the bounds and the checker diagnostics. A failed check establishes no enclosure.
 
