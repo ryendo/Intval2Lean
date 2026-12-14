@@ -246,12 +246,12 @@ p = (
 Bounds(extrema(p)...)
 ```
 
-Thus Julia has already selected the useful intermediate intervals before Lean starts checking the proof.
+Thus Julia has already selected the useful intermediate intervals a priori before Lean starts checking the proof.
 
 </td>
 <td valign="top">
 
-Without these witnesses, Lean would have to construct the interval-product argument from the original assumptions
+Without these numerical a priori information, Lean would have to construct the interval-product argument from the original assumptions
 
 ```math
 1.249\le x\le1.25,
