@@ -638,8 +638,6 @@ For the same order-128 binary64 interval matrices, the numerical libraries compu
 
 kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width. At order 8, Intval2Lean successfully certified the output matrices produced by both libraries.
 
-Both [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl/blob/master/LICENSE.md) and [kv](https://github.com/mskashi/kv/blob/master/LICENSE.txt) are distributed under the MIT License.
-
 #### Larger Lean verification
 
 | Order | Lean certifies | Build | Replay |
