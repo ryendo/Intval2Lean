@@ -592,43 +592,79 @@ rather than as a change in the underlying interval calculation.
 
 ### Interval matrix product benchmarks
 
-The benchmarks separate two different tasks:
+For interval matrices \(A,B\in\mathbb{IR}^{n\times n}\), we compute the interval matrix product
 
-1. **computing** an interval matrix product numerically, and
-2. **certifying** the resulting enclosure as a Lean theorem.
+\[
+C_{ij}
+=
+\sum_{k=1}^n A_{ik}B_{kj},
+\]
 
-For the Lean benchmarks, **Build** includes Lean startup, imports, compilation and the axiom audit after the certificate has been generated. **Replay** independently checks the generated modules with `leanchecker`.
+and certify in Lean that
 
-#### Same theorem, different Lean proof representations
+\[
+\boxed{
+\forall X\in A,\ \forall Y\in B,\qquad XY\in C.
+}
+\]
 
-For the same order-8 input matrices and the same 64 output intervals, the following proofs were checked against the **same independently reconstructed proposition**.
+#### Proof representation
 
-| Proof representation | Scalar certificates | Lean source | Build | Replay |
+The following methods prove the **same theorem** for the same order-8 matrices and the same \(8^2=64\) output intervals.
+
+| Proof representation | Scalar certificates | Source | Build | Replay |
 |---|---:|---:|---:|---:|
-| Direct entrywise | 0 | 17,964 B | 14.25 s | 18.12 s |
-| `norm_num` | 0 | 18,077 B | >60 s | — |
-| Explicit term bounds | 512 | 93,974 B | 32.75 s | 37.08 s |
-| **Packed signed** | **0** | **25,426 B** | **2.43 s** | **6.16 s** |
+| Direct entrywise | 0 | 17.9 kB | 14.25 s | 18.12 s |
+| `norm_num` | 0 | 18.1 kB | >60 s | — |
+| Explicit term bounds | \(8^3=512\) | 94.0 kB | 32.75 s | 37.08 s |
+| **Packed signed** | **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
 
-In particular, replacing the explicit \(8^3=512\) scalar certificates by the packed signed representation changes
+Thus, for the same theorem,
 
-```math
+\[
+\boxed{
 32.75\ \mathrm{s}
 \longrightarrow
-2.43\ \mathrm{s},
-```
+2.43\ \mathrm{s}
+\qquad
+(13.48\times)
+}
+\]
 
-giving a
+when explicit scalar certificates are replaced by the packed signed representation.
 
-```math
-\boxed{13.48\times}
-```
+#### Numerical computation
 
-reduction in Build time. Replay changes from \(37.08\) s to \(6.16\) s, a \(6.02\times\) difference.
+For the same order-128 binary64 interval matrices, the numerical libraries compute \(C=A B\). Times are medians of nine runs after warmup.
 
-The direct proof has the smallest source file, but the packed representation is substantially cheaper for Lean to check. Thus the optimization is in the **representation of the proof**, not in changing the theorem being proved.
+| Library | Version | \(A B\) | Total-width ratio |
+|---|---:|---:|---:|
+| **IntervalArithmetic.jl** | 1.0.14 | **1.615 ms** | 1.000000 |
+| kv | 0.4.62 | 281.864 ms | **0.990191** |
 
-The naive `norm_num` version succeeds for orders 2, 3 and 4, but exceeds the 60 s limit at order 8.
+kv uses a scalar triple loop and produces a slightly tighter enclosure (about \(0.98\%\) smaller total width). Intval2Lean successfully certified the outputs produced by both libraries at order 8.
+
+#### Larger Lean verification
+
+| \(n\) | Certified statement | Build | Replay |
+|---:|---|---:|---:|
+| 64 | \(4{,}096\) supplied intervals | 24.53 s | 22.90 s |
+| 128 | \(16{,}384\) supplied intervals | 134.87 s | 103.31 s |
+| 1,024 | center–radius formula at \(1{,}024^2\) positions | 7.52 s | 7.05 s |
+| 10,000 | center–radius formula at \(10^8\) positions | 66.24 s | 177.26 s |
+
+For the last two rows, Lean certifies
+
+\[
+D-R\le XY\le D+R,
+\qquad
+D=A_0B_0,\qquad
+R=|A_0|V+U|B_0|+UV,
+\]
+
+rather than individually generating \(n^2\) numerical output intervals.
+
+**Build** includes Lean startup, imports, compilation and the axiom audit; **Replay** is an independent `leanchecker` verification. [Reproduction details](docs/product-benchmarks.md).
 
 #### Numerical interval multiplication
 
