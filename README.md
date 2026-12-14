@@ -305,28 +305,105 @@ by decide +kernel
 
 then checks the corresponding finite collection of **exact rational inequalities**.
 
-For this `2 × 2` product there are eight scalar products. Conceptually, the `DotOK` certificate reduces the whole matrix proof to
+For this `2 × 2` example, Lean checks the matrix product entry by entry.
 
-```text
-8 term bounds
-    × 4 endpoint products
-    × 2 inequalities
-= 64 rational comparisons
-
-plus
-
-4 output entries
-    × 2 sum inequalities
-= 8 rational comparisons.
-```
-
-Thus the mathematical claim about **all real matrices** inside the input intervals is reduced to a small, deterministic certificate consisting essentially of 72 rational comparisons. The general theorem `enclosed_mul` lifts these checks to
+Consider the upper-left entry:
 
 ```math
-\forall X\in A,\qquad
-\forall Y\in B,\qquad
+(AB)_{11}
+=
+A_{11}B_{11}+A_{12}B_{21}.
+```
+
+Julia has already supplied the two intermediate bounds
+
+```math
+A_{11}B_{11}\subset[-0.0025,0.0025],
+```
+
+and
+
+```math
+A_{12}B_{21}\subset[-0.00025,0.00025].
+```
+
+Lean first verifies the first bound by checking that each of the four possible endpoint products lies inside it:
+
+```math
+-0.0025 \le 1.249(-0.002) \le 0.0025,
+```
+
+```math
+-0.0025 \le 1.249(0.002) \le 0.0025,
+```
+
+```math
+-0.0025 \le 1.25(-0.002) \le 0.0025,
+```
+
+```math
+-0.0025 \le 1.25(0.002) \le 0.0025.
+```
+
+It performs the same four checks for
+
+```math
+A_{12}B_{21}\subset[-0.00025,0.00025].
+```
+
+Once these two product bounds are verified, Lean only has to check that their lower and upper bounds fit inside the proposed result:
+
+```math
+-0.00275
+\le
+-0.0025-0.00025,
+```
+
+and
+
+```math
+0.0025+0.00025
+\le
+0.00275.
+```
+
+So proving the single entry
+
+```math
+(AB)_{11}\in[-0.00275,0.00275]
+```
+
+is reduced to a small collection of exact rational inequalities.
+
+The other three entries are checked in exactly the same way. Since a `2 × 2` matrix product contains eight scalar products in total, Lean checks:
+
+```text
+8 scalar interval products
+    → 4 endpoint products for each
+    → lower and upper inclusion for each endpoint product
+
+4 output entries
+    → one lower-bound check
+    → one upper-bound check
+```
+
+In total, this example reduces the numerical part of the matrix-product proof to **72 exact rational inequalities**.
+
+The theorem
+
+```lean
+enclosed_mul termBounds (by decide +kernel) A B
+```
+
+then combines these finite checks with the already-proved interval multiplication theorem and concludes, for arbitrary real matrices `X` and `Y` satisfying the input bounds,
+
+```math
+X\in A,\quad Y\in B
+\quad\Longrightarrow\quad
 XY\in C.
 ```
+
+The key optimization is that Lean does **not** search for the intermediate bounds or recompute the interval matrix product. Julia supplies the useful witnesses in advance, while Lean is left with only small exact checks that are efficient for the kernel to verify.
 
 The exact generated file uses rational numbers representing the original binary64 endpoints, rather than the shortened decimals displayed above.
 
