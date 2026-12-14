@@ -38,7 +38,7 @@ Update Julia and Lean imports to `Intval2Lean` and regenerate certificates, or r
 
 ## Example Usage: Verify an interval matrix product
 
-Let
+Let $A$ and $B$ the interval matrices defined by
 
 ```math
 A=
