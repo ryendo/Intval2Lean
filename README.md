@@ -234,9 +234,9 @@ the script additionally displays the candidate matrix `C` and writes the verifie
 
 #### <u>**What is optimized in this example?**</u>
 
-The generated proof does **not** ask Lean to discover the interval product or to repeat the floating-point computation. Instead, Julia performs the numerical work first and supplies Lean with small witnesses that reduce the proof to exact rational inequalities.
+The key optimization is that Lean does **not** search for the interval product or recompute the floating-point calculation. Julia first computes useful intermediate bounds, and Lean only verifies the exact inequalities needed to justify them.
 
-For example, the upper-left entry is
+Consider the upper-left entry:
 
 ```math
 (AB)_{11}
@@ -249,85 +249,16 @@ Ignoring the last binary digits for readability,
 ```math
 A_{11}=[1.249,1.25],
 \qquad
-B_{11}=[-0.002,0.002],
+B_{11}=[-0.002,0.002].
 ```
 
-so Julia generates the candidate
+Julia supplies the intermediate bound
 
 ```math
 A_{11}B_{11}\subset[-0.0025,0.0025].
 ```
 
-Similarly,
-
-```math
-A_{12}=[0.249,0.25],
-\qquad
-B_{21}=[-0.001,0.001],
-```
-
-gives
-
-```math
-A_{12}B_{21}\subset[-0.00025,0.00025].
-```
-
-These two interval candidates are stored in `termBounds`. Lean does not have to search for them. It only checks that each proposed term bound contains the four endpoint products, for example
-
-```math
-1.249(-0.002),\quad
-1.249(0.002),\quad
-1.25(-0.002),\quad
-1.25(0.002),
-```
-
-and then checks that their sum is contained in the proposed output interval:
-
-```math
-[-0.0025,0.0025]+[-0.00025,0.00025]
-\subset
-[-0.00275,0.00275].
-```
-
-The generated Lean proof therefore has the compact form
-
-```lean
-theorem result (A : Family inputA) (B : Family inputB) :
-    Encloses output (A.val * B.val) :=
-  enclosed_mul termBounds (by decide +kernel) A B
-```
-
-Here `enclosed_mul` is a general theorem proved once in Lean. The generated certificate only supplies the numerical witnesses `termBounds`. The expression
-
-```lean
-by decide +kernel
-```
-
-then checks the corresponding finite collection of **exact rational inequalities**.
-
-For this `2 × 2` example, Lean checks the matrix product entry by entry.
-
-Consider the upper-left entry:
-
-```math
-(AB)_{11}
-=
-A_{11}B_{11}+A_{12}B_{21}.
-```
-
-Julia has already supplied the two intermediate bounds
-
-```math
-A_{11}B_{11}\subset[-0.0025,0.0025],
-```
-
-and
-
-```math
-A_{12}B_{21}\subset[-0.00025,0.00025].
-```
-
-Lean first verifies the first bound by checking that each of the four possible endpoint products lies inside it:
+Lean verifies this bound by checking the four endpoint products:
 
 ```math
 -0.0025 \le 1.249(-0.002) \le 0.0025,
@@ -345,13 +276,23 @@ Lean first verifies the first bound by checking that each of the four possible e
 -0.0025 \le 1.25(0.002) \le 0.0025.
 ```
 
-It performs the same four checks for
+Similarly,
+
+```math
+A_{12}=[0.249,0.25],
+\qquad
+B_{21}=[-0.001,0.001],
+```
+
+and Julia supplies
 
 ```math
 A_{12}B_{21}\subset[-0.00025,0.00025].
 ```
 
-Once these two product bounds are verified, Lean only has to check that their lower and upper bounds fit inside the proposed result:
+Lean checks the corresponding four endpoint products in exactly the same way.
+
+These intermediate bounds are stored in `termBounds`. Once they are verified, Lean only has to check that their sum fits inside the proposed output interval:
 
 ```math
 -0.00275
@@ -367,15 +308,13 @@ and
 0.00275.
 ```
 
-So proving the single entry
+This proves
 
 ```math
-(AB)_{11}\in[-0.00275,0.00275]
+(AB)_{11}\in[-0.00275,0.00275].
 ```
 
-is reduced to a small collection of exact rational inequalities.
-
-The other three entries are checked in exactly the same way. Since a `2 × 2` matrix product contains eight scalar products in total, Lean checks:
+The other three entries are checked in exactly the same way. For this `2 × 2` product, Lean therefore checks
 
 ```text
 8 scalar interval products
@@ -387,41 +326,51 @@ The other three entries are checked in exactly the same way. Since a `2 × 2` ma
     → one upper-bound check
 ```
 
-In total, this example reduces the numerical part of the matrix-product proof to **72 exact rational inequalities**.
+so the numerical part of the proof is reduced to **72 exact rational inequalities**.
 
-The theorem
+The generated Lean proof itself is then very small:
 
 ```lean
-enclosed_mul termBounds (by decide +kernel) A B
+theorem result (A : Family inputA) (B : Family inputB) :
+    Encloses output (A.val * B.val) :=
+  enclosed_mul termBounds (by decide +kernel) A B
 ```
 
-then combines these finite checks with the already-proved interval multiplication theorem and concludes, for arbitrary real matrices `X` and `Y` satisfying the input bounds,
+Here `enclosed_mul` is a general theorem proved once in Lean. The generated certificate supplies only the numerical witnesses `termBounds`, while
+
+```lean
+by decide +kernel
+```
+
+checks the corresponding exact rational inequalities.
+
+The theorem `enclosed_mul` then turns these finite checks into the statement
 
 ```math
 X\in A,\quad Y\in B
 \quad\Longrightarrow\quad
-XY\in C.
+XY\in C
 ```
 
-The key optimization is that Lean does **not** search for the intermediate bounds or recompute the interval matrix product. Julia supplies the useful witnesses in advance, while Lean is left with only small exact checks that are efficient for the kernel to verify.
+for arbitrary real matrices `X` and `Y` satisfying the input interval bounds.
 
-The exact generated file uses rational numbers representing the original binary64 endpoints, rather than the shortened decimals displayed above.
-
-The optimization is therefore a division of labor:
+So the division of labor is:
 
 ```text
 Julia
-  computes the candidate bounds
-  computes useful intermediate witnesses
+  computes candidate bounds
+  computes the intermediate witnesses
   emits exact rational data
           ↓
 Lean
-  checks only the required endpoint inequalities
-  applies the already-proved general theorem
+  checks the endpoint inequalities
+  applies the general interval-multiplication theorem
           ↓
 Lean kernel
-  accepts the resulting proof term
+  verifies the resulting proof term
 ```
+
+The exact generated file uses rational numbers representing the original binary64 endpoints, rather than the shortened decimals displayed above.
 
 No floating-point computation has to be trusted: Julia may propose the bounds and witnesses, but an incorrect proposal simply fails the Lean checks.
 
