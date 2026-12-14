@@ -16,7 +16,7 @@ lake build
 
 ## Example Usage: Verify an interval matrix product
 
-Let $A$ and $B$ the interval matrices defined by
+Let $A$ and $B$ be the interval matrices defined by
 
 ```math
 A=
@@ -192,9 +192,11 @@ the Lean kernel accepts the theorem
 FloatProduct.lean can be reused as a verified result
 ```
 
-## What is optimized in this example?
+## What is optimized?
 
 The numerical result is the same. What changes is the **proof representation presented to Lean**.
+
+The $2\times2$ walkthrough above uses the explicit `termBounds` certificate shown in its generated theorem. Intval2Lean also provides a more compact **packed backend** for dense products. The comparison below explains that packed representation; it is a different certificate representation from the one shown in the walkthrough above.
 
 For example,
 
@@ -248,6 +250,7 @@ Let us compare the **packed-certificate approach used by Intval2Lean** with a **
 </tr>
 </thead>
 
+
 <tbody>
 
 <tr>
@@ -267,20 +270,24 @@ namely
 1.25  ×   0.002
 </code></pre>
 
+
 and obtains
 
 <pre><code>A₁₁B₁₁ ⊆ [-0.0025, 0.0025].
 </code></pre>
+
 
 Likewise,
 
 <pre><code>A₁₂B₂₁ ⊆ [-0.00025, 0.00025].
 </code></pre>
 
+
 Thus the dot-product enclosure is already numerically known:
 
 <pre><code>-0.0025 + (-0.00025)
     = -0.00275
+
 
  0.0025 + 0.00025
     =  0.00275.
@@ -299,6 +306,7 @@ Lean knows only
 <pre><code>1.249 ≤ x₁ ≤ 1.25
 -0.002 ≤ y₁ ≤ 0.002
 
+
 0.249 ≤ x₂ ≤ 0.25
 -0.001 ≤ y₂ ≤ 0.001
 </code></pre>
@@ -310,9 +318,11 @@ and must prove
     ≤ 0.00275.
 </code></pre>
 
+
 It must first establish
 
 <pre><code>-0.0025 ≤ x₁*y₁ ≤ 0.0025
+
 
 -0.00025 ≤ x₂*y₂ ≤ 0.00025
 </code></pre>
@@ -334,10 +344,12 @@ Schematically, integers
 <pre><code>z₀, z₁, ..., zₘ₋₁
 </code></pre>
 
+
 are represented by one integer
 
 <pre><code>Z = z₀ + z₁ R + z₂ R² + ··· + zₘ₋₁ Rᵐ⁻¹,
 </code></pre>
+
 
 for a radix <code>R</code> chosen large enough to separate the encoded coefficients.
 
@@ -357,6 +369,7 @@ For the first term Lean constructs something of the form
   ...
 </code></pre>
 
+
 and separately
 
 <pre><code>have h₂ :
@@ -364,6 +377,7 @@ and separately
                  x₂*y₂ ≤ 0.00025 := by
   ...
 </code></pre>
+
 
 The proof objects corresponding to these real inequalities are represented and elaborated individually.
 
@@ -383,6 +397,7 @@ Schematically,
 Y = y₀ + y₁R + y₂R² + ···
 </code></pre>
 
+
 gives
 
 <pre><code>XY
@@ -391,6 +406,7 @@ gives
  + (x₀y₂ + x₁y₁ + x₂y₀)R²
  + ··· .
 </code></pre>
+
 
 The coefficients are convolution sums.
 
@@ -407,6 +423,7 @@ After proving the two product bounds, Lean still has to combine them:
 <pre><code>h₁.lower + h₂.lower
     ≤ x₁*y₁ + x₂*y₂
 
+
 x₁*y₁ + x₂*y₂
     ≤ h₁.upper + h₂.upper
 </code></pre>
@@ -415,6 +432,7 @@ numerically,
 
 <pre><code>-0.0025 + (-0.00025)
     ≤ x₁*y₁ + x₂*y₂
+
 
 x₁*y₁ + x₂*y₂
     ≤ 0.0025 + 0.00025.
@@ -426,6 +444,7 @@ Finally Lean proves
     ≤ x₁*y₁ + x₂*y₂
     ≤ 0.00275.
 </code></pre>
+
 
 This construction is repeated for the other matrix entries.
 
@@ -448,6 +467,7 @@ For the packed backend the final proof has the form
     (by decide +kernel) X Y
 </code></pre>
 
+
 The two <code>by decide +kernel</code> calls check finite propositions about the packed integer data.
 
 The general theorem <code>enclosed</code> then converts those verified integer relations into the desired statement about real matrix multiplication.
@@ -464,6 +484,7 @@ The proof has the schematic structure
 -0.002 ≤ y₁ ≤ 0.002
           ↓
 -0.0025 ≤ x₁*y₁ ≤ 0.0025
+
 
 0.249 ≤ x₂ ≤ 0.25
 -0.001 ≤ y₂ ≤ 0.001
@@ -534,6 +555,7 @@ The packed representation instead groups many such numerical relations into radi
 <tr>
 <td valign="top">
 
+
 <pre><code>numerical endpoint products
           ↓
 integer scaling / encoding
@@ -546,6 +568,7 @@ many coefficient checks at once
           ↓
 general enclosure theorem
 </code></pre>
+
 
 </td>
 
@@ -563,6 +586,7 @@ repeat for n² entries
           ↓
 matrix enclosure
 </code></pre>
+
 
 </td>
 </tr>
@@ -608,12 +632,12 @@ $$
 
 The following methods prove the same theorem for the same order-8 matrices and the same 64 output intervals.
 
-| Method | Certificates | Source | Build | Replay |
-| --- | ---: | ---: | ---: | ---: |
-| Direct entrywise | 0 | 17.9 kB | 14.25 s | 18.12 s |
-| `norm_num` | 0 | 18.1 kB | >60 s | — |
-| Explicit term bounds | 512 | 94.0 kB | 32.75 s | 37.08 s |
-| **Packed signed** | **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
+| Method               | Certificates |      Source |      Build |     Replay |
+| -------------------- | -----------: | ----------: | ---------: | ---------: |
+| Direct entrywise     |            0 |     17.9 kB |    14.25 s |    18.12 s |
+| `norm_num`           |            0 |     18.1 kB |      >60 s |          — |
+| Explicit term bounds |          512 |     94.0 kB |    32.75 s |    37.08 s |
+| **Packed signed**    |        **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
 
 Here, **Certificates** is the number of explicit scalar interval witnesses stored in the proof, **Source** is the size of the generated Lean file, **Build** includes Lean startup, imports, compilation, and the axiom audit, and **Replay** is the time for an independent `leanchecker` verification.
 
@@ -631,34 +655,36 @@ $$
 
 For the same order-128 binary64 interval matrices, the numerical libraries compute $C=AB$. Times are medians of nine runs after warmup.
 
-| Library | Version | Time | Total-width ratio |
-| --- | --- | ---: | ---: |
-| [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl) | 1.0.14 | **1.615 ms** | 1.000000 |
-| [kv](https://verifiedby.me/kv/) | 0.4.62 | 281.864 ms | **0.990191** |
+| Library                                                      | Version |         Time | Total-width ratio |
+| ------------------------------------------------------------ | ------- | -----------: | ----------------: |
+| [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl) | 1.0.14  | **1.615 ms** |          1.000000 |
+| [kv](https://verifiedby.me/kv/)                              | 0.4.62  |   281.864 ms |      **0.990191** |
 
 Note that kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
 
-#### Lean verification for larger matrices
+#### Structured Lean verification for larger matrices
 
-| Order | Build | Replay |
-| ---:  | ---: | ---: |
-| 1,024 | 7.52 s | 7.05 s |
+These larger-order timings use structured certificates. They do **not** mean that Lean is checking $n^2$ separately supplied numerical output intervals; the theorem compactly represents the enclosure for all entries.
+
+|  Order |   Build |   Replay |
+| -----: | ------: | -------: |
+|  1,024 |  7.52 s |   7.05 s |
 | 10,000 | 66.24 s | 177.26 s |
 
 ## Scope and verification
 
 Intval2Lean also supports the following interval, linear-algebra, spectral, and calculus certificates.
 
-| Capability | Lean certifies | Representative benchmark | Build |
-| --- | --- | --- | ---: |
-| [**Interval geometry**](docs/operations.md#interval-geometry) | Intersection, hull, and midpoint bisection of intervals | $[-2,3]\cap[1,4]$ | **1.65 s** |
-| [**Scalar & entrywise arithmetic**](docs/operations.md#scalar-functions-and-entrywise-maps) | $f(x)\in J$ and entrywise $f(X_{ij})\in C_{ij}$, including complex real/imaginary bounds | $\sin x$ on $[-10,10]$<br>Entrywise square, order 50,000 | **2.44 s**<br>**1.96 s** |
-| [**Matrix & vector arithmetic**](docs/operations.md#vector-and-matrix-operations) | $X\pm Y$, $XY$, $X^\mathsf{T}$, $Xv$, $uv^\mathsf{T}$, and $u^\mathsf{T}v$ enclosures | Dense $128\times128$ interval product; 16,384 output intervals | **134.87 s** |
+| Capability                                                   | Lean certifies                                               | Representative benchmark                                     |                    Build |
+| ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ | -----------------------: |
+| [**Interval geometry**](docs/operations.md#interval-geometry) | Intersection, hull, and midpoint bisection of intervals      | $[-2,3]\cap[1,4]$                                            |               **1.65 s** |
+| [**Scalar & entrywise arithmetic**](docs/operations.md#scalar-functions-and-entrywise-maps) | $f(x)\in J$ and entrywise $f(X_{ij})\in C_{ij}$, including complex real/imaginary bounds | $\sin x$ on $[-10,10]$<br>Entrywise square, order 50,000     | **2.44 s**<br>**1.96 s** |
+| [**Matrix & vector arithmetic**](docs/operations.md#vector-and-matrix-operations) | $X\pm Y$, $XY$, $X^\mathsf{T}$, $Xv$, $uv^\mathsf{T}$, and $u^\mathsf{T}v$ enclosures | Dense $128\times128$ interval product; 16,384 output intervals |             **134.87 s** |
 | [**Norms, reductions & determinants**](docs/operations.md#norms-reductions-and-determinants) | Bounds for $\lVert X\rVert_F$, $\lVert X\rVert_{p\to p}$, sums, traces, and determinants | Frobenius norm, order 50,000<br>Bidiagonal determinant, order 32,768 | **2.19 s**<br>**2.30 s** |
 | [**Linear solves & inverses**](docs/operations.md#linear-solves-inverses-and-right-quotients) | $\det X\ne0$, $X^{-1}$, $X^{-1}Y$, $XY^{-1}$, and condition-number bounds | Diagonal inverse, order 16,384<br>Right quotient, order 16,384 | **2.27 s**<br>**5.61 s** |
 | [**Definiteness & spectra**](docs/guide.md#matrix-arithmetic-and-spectral-guarantees) | Positive (semi)definiteness and real/complex spectral enclosures | Positive-definite diagonal matrix, order 50,000<br>Sparse real spectrum, order 50,000 | **2.46 s**<br>**1.99 s** |
-| [**Numbered eigenvalues**](docs/operations.md#numbered-eigenvalues) | $\ell\le\lambda_k(X,Y)\le u$ for symmetric generalized eigenproblems with $Y\succ0$ | 25,000th eigenvalue of an order-50,000 tridiagonal pencil | **2.18 s** |
-| [**Expressions & calculus**](docs/operations.md#expressions-and-calculus) | Function, derivative, integral, and unique-root enclosures | $4\times4$ Jacobian<br>$\int_0^1x^2\,dx$ on 16 subintervals | **2.64 s**<br>**2.98 s** |
+| [**Numbered eigenvalues**](docs/operations.md#numbered-eigenvalues) | $\ell\le\lambda_k(X,Y)\le u$ for symmetric generalized eigenproblems with $Y\succ0$ | 25,000th eigenvalue of an order-50,000 tridiagonal pencil    |               **2.18 s** |
+| [**Expressions & calculus**](docs/operations.md#expressions-and-calculus) | Function, derivative, integral, and unique-root enclosures   | $4\times4$ Jacobian<br>$\int_0^1x^2\,dx$ on 16 subintervals  | **2.64 s**<br>**2.98 s** |
 
 **Computing environment.** AMD Ryzen 7 H 255, Ubuntu 26.04 LTS (x86-64), Julia 1.10.14 and Lean 4.33.1. Each checker used one logical CPU, one worker and prebuilt dependencies.
 
