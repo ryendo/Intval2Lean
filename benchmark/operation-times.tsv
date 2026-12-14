@@ -1,103 +1,103 @@
 group	operation	file	input	source_bytes	seconds
-geometry	inf	geometry_inf_1.lean	scalar	308	1.635
-geometry	sup	geometry_sup_2.lean	scalar	302	1.646
-geometry	mid	geometry_mid_3.lean	scalar	308	1.649
-geometry	midpoint	geometry_midpoint_4.lean	scalar	308	1.630
-geometry	rad	geometry_rad_5.lean	scalar	306	1.607
-geometry	radius	geometry_radius_6.lean	scalar	306	1.805
-geometry	diam	geometry_diam_7.lean	scalar	310	1.909
-geometry	width	geometry_width_8.lean	scalar	310	2.029
-geometry	diameter	geometry_diameter_9.lean	scalar	310	1.950
-geometry	mag	geometry_mag_10.lean	scalar	303	1.854
-geometry	magnitude	geometry_magnitude_11.lean	scalar	303	1.766
-geometry	mig	geometry_mig_12.lean	scalar	303	1.668
-geometry	mignitude	geometry_mignitude_13.lean	scalar	303	1.646
-geometry	intersection	geometry_intersection_14.lean	scalar, scalar	446	1.625
-geometry	intersect	geometry_intersect_15.lean	scalar, scalar	446	1.647
-geometry	hull	geometry_hull_16.lean	scalar, scalar	428	1.677
-geometry	distance	geometry_distance_17.lean	scalar, scalar	353	1.621
-geometry	subset	geometry_subset_18.lean	scalar, scalar	356	1.615
-geometry	interior	geometry_interior_19.lean	scalar, scalar	310	1.620
-geometry	overlap	geometry_overlap_20.lean	scalar, scalar	406	1.569
-geometry	disjoint	geometry_disjoint_21.lean	scalar, scalar	388	1.596
-geometry	contains	geometry_contains_22.lean	scalar, scalar	291	1.574
-geometry	bisect	geometry_bisect_23.lean	scalar	512	1.578
-geometry	infsup	geometry_infsup_24.lean	scalar, scalar	333	1.605
-geometry	midrad	geometry_midrad_25.lean	scalar, scalar	347	1.704
-scalar	neg	scalar_neg_1.lean	scalar	369	1.691
-scalar	square	scalar_square_2.lean	scalar	382	1.798
-scalar	abs	scalar_abs_3.lean	scalar	361	1.777
-scalar	sqrt	scalar_sqrt_4.lean	scalar	359	1.600
-scalar	reciprocal	scalar_reciprocal_5.lean	scalar	401	1.705
-scalar	exp	scalar_exp_6.lean	scalar	417	2.011
-scalar	log	scalar_log_7.lean	scalar	417	2.043
-scalar	sin	scalar_sin_8.lean	scalar	417	2.496
-scalar	cos	scalar_cos_9.lean	scalar	417	2.091
-scalar	tan	scalar_tan_10.lean	scalar	385	2.126
-scalar	atan	scalar_atan_11.lean	scalar	435	2.026
-scalar	asin	scalar_asin_12.lean	scalar	448	2.135
-scalar	acos	scalar_acos_13.lean	scalar	602	2.126
-scalar	sinh	scalar_sinh_14.lean	scalar	421	2.030
-scalar	cosh	scalar_cosh_15.lean	scalar	421	2.344
-scalar	tanh	scalar_tanh_16.lean	scalar	389	2.513
-scalar	asinh	scalar_asinh_17.lean	scalar	439	2.488
-scalar	acosh	scalar_acosh_18.lean	scalar	548	2.681
-scalar	atanh	scalar_atanh_19.lean	scalar	445	2.251
-scalar	erf	scalar_erf_20.lean	scalar	443	2.185
-scalar	sinc	scalar_sinc_21.lean	scalar	381	2.185
-scalar	power	scalar_power_22.lean	scalar	412	1.747
-scalar	add	scalar_add_23.lean	scalar, scalar	436	1.618
-scalar	sub	scalar_sub_24.lean	scalar, scalar	442	1.630
-scalar	hadamard	scalar_hadamard_25.lean	scalar, scalar	446	1.610
-scalar	divide	scalar_divide_26.lean	scalar, scalar	451	1.594
-scalar	min	scalar_min_27.lean	scalar, scalar	430	1.608
-scalar	max	scalar_max_28.lean	scalar, scalar	430	1.684
-complex	add	complex_add_1.lean	complex box, complex box	664	1.661
-complex	sub	complex_sub_2.lean	complex box, complex box	664	1.647
-complex	mul	complex_mul_3.lean	complex box, complex box	1122	1.635
-complex	div	complex_div_4.lean	complex box, complex box	1775	1.874
-complex	conj	complex_conj_5.lean	complex box	494	1.774
-complex	neg	complex_neg_6.lean	complex box	552	1.757
-complex	abs	complex_abs_7.lean	complex box	694	1.825
-complex	abs2	complex_abs2_8.lean	complex box	663	1.848
-matrix	add	matrix_add_1.lean	2×2, 2×2	700	1.536
-matrix	sub	matrix_sub_2.lean	2×2, 2×2	694	1.600
-matrix	mul	matrix_mul_3.lean	2×2, 2×2	867	1.587
-matrix	transpose	matrix_transpose_4.lean	2×2	1261	1.963
-matrix	scale	matrix_scale_5.lean	2×2, scalar	2453	2.315
-matrix	dot	matrix_dot_6.lean	2, 2	3407	2.334
-matrix	outer	matrix_outer_7.lean	2, 2	774	1.782
-matrix	matvec	matrix_matvec_8.lean	2×2, 2	759	1.777
-matrix	square	matrix_square_9.lean	1×2	1449	2.162
-reductions	trace	reductions_trace_1.lean	2×2	1232	2.140
-reductions	sum	reductions_sum_2.lean	2×2	1605	2.323
-reductions	mean	reductions_mean_3.lean	2×2	1646	2.663
-reductions	minimum	reductions_minimum_4.lean	2×2	2567	2.993
-reductions	maximum	reductions_maximum_5.lean	2×2	1620	3.059
-reductions	norm1	reductions_norm1_6.lean	2×2	1927	2.675
-reductions	norm2	reductions_norm2_7.lean	2×2	1991	3.593
-reductions	norminf	reductions_norminf_8.lean	2×2	2406	2.615
-reductions	opnorm1	reductions_opnorm1_9.lean	2×2	4268	3.427
-reductions	opnorminf	reductions_opnorminf_10.lean	2×2	3973	2.284
-reductions	opnorm2	reductions_opnorm2_11.lean	2×2	8647	2.643
-reductions	norm	reductions_norm_12.lean	2×2	1989	2.079
-reductions	opnorm	reductions_opnorm_13.lean	2×2	8647	2.554
-reductions	det	reductions_det_14.lean	2×2	1139	1.845
-solves	solve	solves_solve_1.lean	2×2, 2	2700	2.096
-solves	inverse	solves_inverse_2.lean	2×2	2691	1.945
-solves	rdiv	solves_rdiv_3.lean	2×2, 2×2	2252	1.795
-solves	cond	solves_cond_4.lean	2×2, 2×2	18813	3.571
-spectra	psd	spectra_psd_1.lean	2×2	824	2.453
-spectra	pd	spectra_pd_2.lean	2×2	974	2.368
-spectra	eigen	spectra_eigen_3.lean	2×2	625	1.855
-spectra	eigen	spectra_eigen_4.lean	2×2	1626	2.011
-spectra	eigpair	spectra_eigpair_5.lean	2×2	1107	1.977
-indexed	eigenindex	indexed_eigenindex_1.lean	2×2	2115	2.180
-indexed	eigenindex	indexed_eigenindex_2.lean	2×2, 2×2	1177	2.095
-calculus	expression	calculus_expression_1.lean	expression, 2 variables	724	2.206
-calculus	polynomial	calculus_polynomial_2.lean	3, scalar	1161	1.841
-calculus	derivative	calculus_derivative_3.lean	expression, 2 variables	731	2.183
-calculus	gradient	calculus_gradient_4.lean	expression, 2 variables	1814	2.282
-calculus	jacobian	calculus_jacobian_5.lean	2, 2 variables	2879	2.316
-calculus	integral	calculus_integral_6.lean	expression, scalar	709	3.333
-calculus	root	calculus_root_7.lean	expression	639	3.559
+geometry	inf	geometry_inf_1.lean	scalar	308	4.419
+geometry	sup	geometry_sup_2.lean	scalar	302	3.148
+geometry	mid	geometry_mid_3.lean	scalar	308	3.773
+geometry	midpoint	geometry_midpoint_4.lean	scalar	308	3.411
+geometry	rad	geometry_rad_5.lean	scalar	306	3.338
+geometry	radius	geometry_radius_6.lean	scalar	306	2.990
+geometry	diam	geometry_diam_7.lean	scalar	310	2.765
+geometry	width	geometry_width_8.lean	scalar	310	2.769
+geometry	diameter	geometry_diameter_9.lean	scalar	310	3.042
+geometry	mag	geometry_mag_10.lean	scalar	303	2.767
+geometry	magnitude	geometry_magnitude_11.lean	scalar	303	3.179
+geometry	mig	geometry_mig_12.lean	scalar	303	2.984
+geometry	mignitude	geometry_mignitude_13.lean	scalar	303	2.916
+geometry	intersection	geometry_intersection_14.lean	scalar, scalar	446	2.905
+geometry	intersect	geometry_intersect_15.lean	scalar, scalar	446	2.060
+geometry	hull	geometry_hull_16.lean	scalar, scalar	428	2.094
+geometry	distance	geometry_distance_17.lean	scalar, scalar	353	2.229
+geometry	subset	geometry_subset_18.lean	scalar, scalar	356	2.281
+geometry	interior	geometry_interior_19.lean	scalar, scalar	310	2.108
+geometry	overlap	geometry_overlap_20.lean	scalar, scalar	406	1.886
+geometry	disjoint	geometry_disjoint_21.lean	scalar, scalar	388	1.938
+geometry	contains	geometry_contains_22.lean	scalar, scalar	291	1.924
+geometry	bisect	geometry_bisect_23.lean	scalar	512	2.057
+geometry	infsup	geometry_infsup_24.lean	scalar, scalar	333	1.964
+geometry	midrad	geometry_midrad_25.lean	scalar, scalar	347	1.837
+scalar	neg	scalar_neg_1.lean	scalar	355	1.863
+scalar	square	scalar_square_2.lean	scalar	371	2.106
+scalar	abs	scalar_abs_3.lean	scalar	350	2.880
+scalar	sqrt	scalar_sqrt_4.lean	scalar	351	2.781
+scalar	reciprocal	scalar_reciprocal_5.lean	scalar	381	2.715
+scalar	exp	scalar_exp_6.lean	scalar	409	6.405
+scalar	log	scalar_log_7.lean	scalar	409	4.233
+scalar	sin	scalar_sin_8.lean	scalar	409	4.065
+scalar	cos	scalar_cos_9.lean	scalar	409	4.150
+scalar	tan	scalar_tan_10.lean	scalar	377	3.834
+scalar	atan	scalar_atan_11.lean	scalar	421	3.206
+scalar	asin	scalar_asin_12.lean	scalar	448	2.944
+scalar	acos	scalar_acos_13.lean	scalar	602	2.906
+scalar	sinh	scalar_sinh_14.lean	scalar	413	3.024
+scalar	cosh	scalar_cosh_15.lean	scalar	413	2.946
+scalar	tanh	scalar_tanh_16.lean	scalar	381	2.818
+scalar	asinh	scalar_asinh_17.lean	scalar	425	3.041
+scalar	acosh	scalar_acosh_18.lean	scalar	548	3.299
+scalar	atanh	scalar_atanh_19.lean	scalar	434	3.044
+scalar	erf	scalar_erf_20.lean	scalar	429	3.488
+scalar	sinc	scalar_sinc_21.lean	scalar	377	2.967
+scalar	power	scalar_power_22.lean	scalar	397	2.246
+scalar	add	scalar_add_23.lean	scalar, scalar	424	2.313
+scalar	sub	scalar_sub_24.lean	scalar, scalar	427	2.319
+scalar	hadamard	scalar_hadamard_25.lean	scalar, scalar	434	2.124
+scalar	divide	scalar_divide_26.lean	scalar, scalar	433	2.813
+scalar	min	scalar_min_27.lean	scalar, scalar	418	2.472
+scalar	max	scalar_max_28.lean	scalar, scalar	418	2.177
+complex	add	complex_add_1.lean	complex box, complex box	664	2.229
+complex	sub	complex_sub_2.lean	complex box, complex box	664	2.376
+complex	mul	complex_mul_3.lean	complex box, complex box	1122	2.361
+complex	div	complex_div_4.lean	complex box, complex box	1775	2.230
+complex	conj	complex_conj_5.lean	complex box	494	1.986
+complex	neg	complex_neg_6.lean	complex box	552	2.070
+complex	abs	complex_abs_7.lean	complex box	694	1.856
+complex	abs2	complex_abs2_8.lean	complex box	663	1.928
+matrix	add	matrix_add_1.lean	2×2, 2×2	700	1.578
+matrix	sub	matrix_sub_2.lean	2×2, 2×2	694	1.676
+matrix	mul	matrix_mul_3.lean	2×2, 2×2	867	1.867
+matrix	transpose	matrix_transpose_4.lean	2×2	1261	2.581
+matrix	scale	matrix_scale_5.lean	2×2, scalar	2427	2.330
+matrix	dot	matrix_dot_6.lean	2, 2	3381	2.290
+matrix	outer	matrix_outer_7.lean	2, 2	774	1.710
+matrix	matvec	matrix_matvec_8.lean	2×2, 2	759	1.742
+matrix	square	matrix_square_9.lean	1×2	1449	2.102
+reductions	trace	reductions_trace_1.lean	2×2	1232	2.344
+reductions	sum	reductions_sum_2.lean	2×2	1605	3.460
+reductions	mean	reductions_mean_3.lean	2×2	1646	3.624
+reductions	minimum	reductions_minimum_4.lean	2×2	2567	3.284
+reductions	maximum	reductions_maximum_5.lean	2×2	1620	3.639
+reductions	norm1	reductions_norm1_6.lean	2×2	1927	3.751
+reductions	norm2	reductions_norm2_7.lean	2×2	1991	2.991
+reductions	norminf	reductions_norminf_8.lean	2×2	2406	2.575
+reductions	opnorm1	reductions_opnorm1_9.lean	2×2	4268	2.992
+reductions	opnorminf	reductions_opnorminf_10.lean	2×2	3973	2.744
+reductions	opnorm2	reductions_opnorm2_11.lean	2×2	8647	3.124
+reductions	norm	reductions_norm_12.lean	2×2	1989	2.331
+reductions	opnorm	reductions_opnorm_13.lean	2×2	8647	3.098
+reductions	det	reductions_det_14.lean	2×2	1139	2.227
+solves	solve	solves_solve_1.lean	2×2, 2	2674	2.778
+solves	inverse	solves_inverse_2.lean	2×2	2665	2.471
+solves	rdiv	solves_rdiv_3.lean	2×2, 2×2	2252	2.814
+solves	cond	solves_cond_4.lean	2×2, 2×2	18787	5.367
+spectra	psd	spectra_psd_1.lean	2×2	824	3.071
+spectra	pd	spectra_pd_2.lean	2×2	1201	2.889
+spectra	eigen	spectra_eigen_3.lean	2×2	625	2.451
+spectra	eigen	spectra_eigen_4.lean	2×2	1626	3.313
+spectra	eigpair	spectra_eigpair_5.lean	2×2	1107	2.745
+indexed	eigenindex	indexed_eigenindex_1.lean	2×2	2115	3.463
+indexed	eigenindex	indexed_eigenindex_2.lean	2×2, 2×2	1177	2.994
+calculus	expression	calculus_expression_1.lean	expression, 2 variables	724	3.066
+calculus	polynomial	calculus_polynomial_2.lean	3, scalar	1161	2.239
+calculus	derivative	calculus_derivative_3.lean	expression, 2 variables	731	2.893
+calculus	gradient	calculus_gradient_4.lean	expression, 2 variables	2068	3.348
+calculus	jacobian	calculus_jacobian_5.lean	2, 2 variables	3155	3.697
+calculus	integral	calculus_integral_6.lean	expression, scalar	709	6.786
+calculus	root	calculus_root_7.lean	expression	639	4.539

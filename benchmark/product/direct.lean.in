@@ -1,0 +1,38 @@
+import Intval2Lean.Matrix
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.FinCases
+
+namespace Intval2Lean.Generated.Case_@NAME@
+set_option maxHeartbeats 4000000
+
+@BOXES@
+
+-- Compute the extrema in Lean, with no externally supplied scalar witnesses.
+def corners (a b : Box) : Box :=
+  ⟨min (min (a.lo*b.lo) (a.lo*b.hi)) (min (a.hi*b.lo) (a.hi*b.hi)),
+   max (max (a.lo*b.lo) (a.lo*b.hi)) (max (a.hi*b.lo) (a.hi*b.hi))⟩
+
+theorem scalar {a b : Box} {x y : ℝ} (hx : a.Holds x) (hy : b.Holds y) :
+    (corners a b).Holds (x*y) := by
+  apply Box.holds_mul hx hy
+  simp [Box.MulOK, Box.ContainsRat, corners]
+
+theorem result (X : Family inputA) (Y : Family inputB) :
+    Encloses output (X.val * Y.val) := by
+  have margin : ∀ i j,
+      (output i j).lo ≤ ∑ k, (corners (inputA i k) (inputB k j)).lo ∧
+      (∑ k, (corners (inputA i k) (inputB k j)).hi) ≤ (output i j).hi := by
+    @CHECK@
+  intro i j
+  have h k := scalar (X.property i k) (Y.property k j)
+  constructor
+  · exact (by exact_mod_cast (margin i j).1 :
+        ((output i j).lo : ℝ) ≤ ∑ k, ((corners (inputA i k) (inputB k j)).lo : ℝ)).trans
+      (Finset.sum_le_sum fun k _ => (h k).1)
+  · exact (Finset.sum_le_sum fun k _ => (h k).2).trans
+      (by exact_mod_cast (margin i j).2 :
+        (∑ k, ((corners (inputA i k) (inputB k j)).hi : ℝ)) ≤ (output i j).hi)
+
+#intval2lean_check result
+#print axioms result
+end Intval2Lean.Generated.Case_@NAME@

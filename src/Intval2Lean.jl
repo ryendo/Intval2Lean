@@ -112,7 +112,7 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
     certificate isa ResidualCertificate && (op!==:rdiv || backend===:dense) &&
         throw(ArgumentError("a ResidualCertificate requires structured right division"))
     occursin(r"\A[A-Za-z][A-Za-z0-9_]*\z", name) || throw(ArgumentError("invalid theorem namespace"))
-    backend in (:auto,:dense,:quad,:palette,:radix,:packed,:center_radius,:directed_grid,:corrected,:panels) || throw(ArgumentError("unknown backend $backend"))
+    backend in (:auto,:dense,:quad,:palette,:radix,:packed,:kernel,:biased,:hybrid,:derived,:structural,:center_radius,:directed_grid,:corrected,:panels) || throw(ArgumentError("unknown backend $backend"))
     if op === :mul && backend === :auto && isnothing(certificate) &&
             all(M -> M isa TiledMatrix, (input,only(others),result))
         proof = tiled_product_proof(input,only(others),result,name)
@@ -141,12 +141,26 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
         op === :mul && isnothing(certificate) || throw(ArgumentError("directed grid verification requires a matrix product without a term witness"))
         return directed_grid_product(input,only(others),result;name)
     end
+    if backend in (:kernel,:biased,:hybrid,:derived,:structural)
+        op === :mul && isnothing(certificate) || throw(ArgumentError("expected an unwitnessed matrix product"))
+        return kernel_product(input,only(others),result,name,backend)
+    end
     if backend === :packed
         op === :mul && isnothing(certificate) || throw(ArgumentError("packed verification requires a matrix product without a term witness"))
         return packed_interval_product(input,only(others),result,name)
     end
     if op === :mul && backend === :auto && isnothing(certificate) &&
             all(dense_layout,(input,only(others),result)) && plan.packed
+        if plan.interval_backend === :convolution
+            try
+                return inline_convolution(input,only(others),result;name,block_size=8,bits=14)
+            catch err
+                err isa ProofWitnessUnavailable || rethrow()
+            end
+        end
+        if plan.interval_backend !== :packed
+            return kernel_product(input,only(others),result,name,:structural)
+        end
         return packed_interval_product(input,only(others),result,name)
     end
     if op===:eigen && (is_box_scalar(result) || result isa ComplexBox)

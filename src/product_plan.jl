@@ -28,6 +28,7 @@ function product_plan(A,B,C;row_block=size(A,1),column_block=size(B,2))
     min(m,n,p)>0 && size(B,1)==n && size(C)==(m,p) || throw(DimensionMismatch("product shape"))
     r=zeros(Int,m); c=zeros(Int,p)
     mixed=false
+    dyadic=true
     for (id,M) in enumerate((A,B,C))
         eltype(M)<:Union{Integer,Tuple{Integer,Integer}} && begin
             id<3 && !mixed && (mixed=any(x->first(packed_endpoints(x))<0,M))
@@ -36,6 +37,7 @@ function product_plan(A,B,C;row_block=size(A,1),column_block=size(B,2))
         for j in axes(M,2),i in axes(M,1)
             l,h=packed_endpoints(M[i,j])
             mixed |= id<3 && l<0
+            dyadic &= ispow2(denominator(l)) && ispow2(denominator(h))
             w=max(ndigits(denominator(l);base=2),ndigits(denominator(h);base=2))
             id!=2 && (r[i]=max(r[i],w))
             id!=1 && (c[j]=max(c[j],w))
@@ -43,8 +45,13 @@ function product_plan(A,B,C;row_block=size(A,1),column_block=size(B,2))
     end
     rows=panel_ranges(r,row_block); columns=panel_ranges(c,column_block)
     terms=big(m)*n*p
+    # Single-module interval fallback only. Keep the measured regime narrow.
+    # A panel split or an exact point-product certificate takes precedence.
+    max_denominator_bits = max(maximum(r),maximum(c))
+    measured = dyadic && mixed && m == n == p && n in (32,64,128) && 48 <= max_denominator_bits <= 80
+    interval_backend = !measured ? :packed : n==128 ? :convolution : :structural
     (;rows,columns,split=length(rows)*length(columns)>1,packed=terms>=512 || (mixed && terms>=96),
-      terms,max_denominator_bits=max(maximum(r),maximum(c)))
+      terms,max_denominator_bits,interval_backend)
 end
 
 function corrected_product(A,B,C,name)

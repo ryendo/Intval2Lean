@@ -76,7 +76,11 @@ Both functions write to a new directory and return the modules in dependency ord
 
 For large inputs Julia writes row groups. The final Lean module references the checked data modules. Its mathematical definitions are marked `noncomputable` to keep executable-code generation from copying the payloads again. They remain reducible in the kernel. At order 2,048 the first implementation copied 160 MiB into the final object file. A targeted comparison reduced that object to 19 KiB. At order 10,000 the final object is 30 KiB, in addition to the separately stored inputs. `verify(files)` compiles every module from source and the final theorem undergoes the transitive axiom audit.
 
+For a single file, `backend=:packed` forces the original signed checker. The [kernel study](kernel-products.md) explains the alternatives, the measured automatic selection rule and which fields the kernel checks. The public theorem and the optional independent `verify(p; expected=(A,B,C))` audit have the same meaning across these encodings.
+
 ## Measurements
+
+These are historical measurements. See the [current common-input benchmark](kernel-products.md) for fresh times, endpoint comparisons, axiom checks and a direct Lean baseline.
 
 **Structured midpoint certificate, medium widths.** Each input entry has its own pseudorandom center and positive radius. Both $n\times n$ matrices are materialized in Julia. The theorem bounds every output entry separately. “Build” sums fresh Lean invocations that compile the source modules with the kernel and audit the final theorem. “Replay” is a second pass using the stock `leanchecker` on every new module against its prebuilt imports. It includes process startup and importing in each invocation. These are single-run wall times. [All stages, memory peaks, limits and width regimes](../benchmark/dense-times.tsv)
 
@@ -147,7 +151,7 @@ The estimates assume sequential row-group compilation, comparable data widths, s
 
 ### Reproduction
 
-The historical reference runs use the [optional IntervalArithmetic.jl environment](../README.md#optional-intervalarithmeticjl-support). Instantiate it before running any of the reference commands below.
+The historical reference runs use the [optional IntervalArithmetic.jl environment](product-benchmarks.md#reproduce-the-run). Instantiate it before running any of the reference commands below.
 
 Measurements used Ubuntu 26.04 LTS, an AMD Ryzen 7 H 255, Julia 1.10.14, IntervalArithmetic.jl 1.0.14, Lean 4.33.1 and the pinned Mathlib. Each process used one logical CPU, one Julia thread, one BLAS thread and one Lean worker. Candidate and certificate generation times exclude a small warm-up. Peak Julia RSS covers the producer process, including the sampled quality diagnostic. The runner uses fresh output directories, GNU time and Linux process statistics. Each limit applies per stage and per module.
 
@@ -223,9 +227,9 @@ end
 
 For a supplied `C` with directory output, the default `backend=:auto` switches to exact packed interval products if the internally generated four-product bound does not fit in $C$ or the dyadic or binary64 integer grid is insufficient. For example, $[-1,1]\cdot[-1,1]=[-1,1]$, while the four-product bound gives $[-2,2]$. Both backends check the same submitted $C$. Use `backend=:convolution` to require this specific method. Passing `channels=...` likewise requires the supplied channel witnesses to pass.
 
-The default convolution block size is the greatest common divisor of four and the inner dimension. A custom block size must divide the inner dimension. Verification cost depends on the number of blocks and the bit lengths of their packed integers.
+For directory output the default convolution block size is the greatest common divisor of four and the inner dimension. For the single-file `backend=:convolution` it is the greatest common divisor of eight and the inner dimension. A custom block size must divide the inner dimension. Verification cost depends on the number of blocks and the bit lengths of their packed integers.
 
-For the seeded order-10,000 case, the dense Julia product took **126.07 s**. The output file stores 100,000,000 pairs of binary64 endpoints (1.60 GB). Preparing four candidate integer products and checking their two margins numerically took **191.53 s**. All entries passed this numerical comparison. Kernel verification of the supplied output is measured separately. The input seed, interval width and operation agree with the order-10,000 formula benchmark above.
+In the historical seeded order-10,000 case, the dense Julia product took **126.07 s**. The output file stores 100,000,000 pairs of binary64 endpoints (1.60 GB). Preparing four candidate integer products and checking their two margins numerically took **191.53 s**. All entries passed this numerical comparison. Kernel verification of the supplied output is measured separately. The input seed, interval width and operation agree with the order-10,000 formula benchmark above.
 
 The [Julia example](../examples/random-dense-product.jl) now uses the standard-library environment. It samples two dense matrices, proposes new bounds with the shared four-product method and calls `verify` with a persistent checkpoint. The historical times above refer to the separate IntervalArithmetic.jl calculation. Run it on Linux with a fresh output directory. The first argument sets the matrix order.
 

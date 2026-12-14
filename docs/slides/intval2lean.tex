@@ -17,7 +17,7 @@
 \setbeamertemplate{frametitle}{\vskip5mm\nointerlineskip
   {\color{Ink}\bfseries\fontsize{19}{22}\selectfont\insertframetitle\par}}
 \newcommand{\repo}{https://github.com/ryendo/Intval2Lean}
-\newcommand{\revision}{6301c9d7b78d354bfe74dad5dd1b9b9fb49fb9af}
+\newcommand{\revision}{main}
 \newcommand{\doclink}[2]{\href{\repo/blob/\revision/#1}{\underline{#2}}}
 \newcommand{\credit}{}
 \newcommand{\source}[2]{\renewcommand{\credit}{\doclink{#1}{#2}}}
@@ -221,7 +221,7 @@ For $(2,3)$ and $(4,5)$ with $R=100$,
  302\cdot405=12\,\eqfocus{23}\,10
      =12R^2+\eqfocus{23}R+10\,.
 \end{equation*}
-\noteText{All three coefficients fit below 100. This illustrates block convolution, a separate use of radix packing from the signed row benchmark.}
+\noteText{All three coefficients fit below 100. The order-128 certificate uses this idea with eight terms per block and shares the packed right factor across rows.}
 \end{frame}
 
 \source{Intval2Lean/PackedInterval.lean\#L399-L418}{From checked rows to real matrix multiplication}
@@ -240,23 +240,24 @@ theorem result (X : Family inputA) (Y : Family inputB) :
 \end{frame}
 
 \source{README.md\#interval-matrix-product-benchmarks}{Order-eight benchmark}
-\begin{frame}{The same 64 intervals, four proof strategies}
-An $8\times8$ product has 64 dot products and $8^3=512$ scalar terms. All four strategies target the same inputs and output intervals.
+\begin{frame}{Five ways to check the same 64 intervals}
+An $8\times8$ product has 64 dot products and $8^3=512$ scalar terms. All five methods use the same intervals.
 \begin{center}
 \small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Proof & Witnesses & Source & Build & Replay\\
+Proof & Scalar witnesses & Source & Build & Replay\\
 \midrule
-Direct entrywise & 0 & 17,964 B & 14.25 s & 18.12 s\\
+Direct entrywise & 0 & 17,964 B & 12.92 s & 16.32 s\\
 Direct with \texttt{norm\_num} & 0 & 18,077 B & $>60$ s & ---\\
-Explicit term bounds & 512 & 93,974 B & 32.75 s & 37.08 s\\
-\key{Packed signed} & 0 & 25,426 B & \key{2.43 s} & \key{6.16 s}\\
+Explicit term bounds & 512 & 93,968 B & 30.95 s & 38.38 s\\
+\key{Packed signed} & 0 & 25,418 B & \key{2.23 s} & \key{4.94 s}\\
+Structural fields & 0 & 16,550 B & 2.85 s & 5.95 s\\
 \bottomrule
 \end{tabular}
 \end{center}
-The explicit proof took \key{13.48 times} as long to build and \key{6.02 times} as long to replay as the packed proof.
-\noteText{Witnesses count explicit scalar intervals. Each time is one run. The \texttt{norm\_num} proof timed out during the build.}
+The explicit proof took \key{13.88 times} as long to build and \key{7.77 times} as long to replay as the packed proof.
+\noteText{Times are medians of three runs. The \texttt{norm\_num} build timed out at 60 s.}
 \end{frame}
 
 \source{README.md\#numerical-interval-multiplication}{Numerical multiplication at order 128}
@@ -267,16 +268,16 @@ Both libraries received the same two $128\times128$ binary64 interval matrices. 
 \toprule
 Library & Version & Compute & Total width ratio\\
 \midrule
-IntervalArithmetic.jl & 1.0.14 & 1.615 ms & 1.000000\\
-kv & 0.4.62 & 281.864 ms & 0.990191\\
+IntervalArithmetic.jl & 1.0.14 & 1.712 ms & 1.000000\\
+kv & 0.4.62 & 81.283 ms & 0.990191\\
 \bottomrule
 \end{tabular}
 \end{center}
 The kv implementation used a scalar triple loop. Its output had about \key{0.98\% less total width} than Julia's matrix product.
-\noteText{These timings cover multiplication alone. In a separate order-eight test, Lean certified the exact output from each library.}
+\noteText{These timings cover multiplication alone. The next comparison fixes the output to the intervals returned by Julia.}
 \end{frame}
 
-\source{README.md\#scope-and-verification}{Supplied numerical product and verification environment}
+\source{benchmark/results/kernel2/tables.md\#alternating-comparison}{Same inputs and outputs on a single CPU}
 \begin{frame}{Checking all 16,384 supplied intervals}
 For the order-128 Julia product, the certificate contains an explicit lower and upper endpoint for every entry of $C$.
 \begin{equation*}
@@ -284,14 +285,17 @@ For the order-128 Julia product, the certificate contains an explicit lower and 
  \qquad(1\le i,j\le128)\,.
 \end{equation*}
 \begin{center}
-\begin{tabular}{@{}rl@{}}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-\key{134.87 s} & Build the Lean module and audit its axioms.\\
-\key{103.31 s} & Replay the compiled module with \texttt{leanchecker}.\\
+Certificate & Source & Build & Replay\\
+\midrule
+Signed rows & 5.41 MB & 98.02 s & 69.83 s\\
+Offsets and widths & 2.90 MB & 48.40 s & 41.38 s\\
+\key{Convolution, 8 terms} & 4.58 MB & 22.78 s & 8.65 s\\
 \bottomrule
 \end{tabular}
 \end{center}
-\noteText{Each wall time includes startup and imports. The checker used one logical CPU, one worker and prebuilt dependencies on an AMD Ryzen 7 H 255 with Ubuntu 26.04 LTS, Julia 1.10.14 and Lean 4.33.1.}
+\noteText{The convolution proof checks the rounding gaps to recover the exact endpoints. Times are medians of three fresh builds and independent replays on one CPU using Lean 4.33.1.}
 \end{frame}
 
 \source{Intval2Lean/CenterRadius.lean}{Center--radius enclosure theorem}
@@ -306,12 +310,12 @@ Write $X=A_0+E$ and $Y=B_0+F$ with midpoint matrices $A_0,B_0$ and entrywise bou
 \toprule
 Order & Build & Replay\\
 \midrule
-1,024 & 7.52 s & 7.05 s\\
-10,000 & 66.24 s & 177.26 s\\
+1,024 & 2.53 s & 5.50 s\\
+10,000 & 65.54 s & 177.22 s\\
 \bottomrule
 \end{tabular}
 \end{center}
-\noteText{Lean leaves $D$ and $R$ unevaluated. The formula covers 100 million positions without materializing or checking 100 million numerical intervals.}
+\noteText{Times cover one run per order. Lean leaves $D$ and $R$ unevaluated. At order 10,000 the formula covers 100 million positions without checking 100 million numerical intervals.}
 \end{frame}
 
 \source{docs/operations.md}{Operation reference and hypotheses}
@@ -339,15 +343,15 @@ The benchmark covers 92 operation IDs. Lean audits each theorem in all three run
 \toprule
 Execution & Julia call & Total time\\
 \midrule
-One process per proof & \texttt{verify(p)} & 196.73 s\\
-One session as proofs arrive & \texttt{verify(session,p)} & 67.11 s\\
-All proofs together & \texttt{verify(proofs)} & \key{14.31 s}\\
+One process per proof & \texttt{verify(p)} & 271.48 s\\
+One session as proofs arrive & \texttt{verify(session,p)} & 93.29 s\\
+All proofs together & \texttt{verify(proofs)} & \key{19.85 s}\\
 \bottomrule
 \end{tabular}
 \end{center}
 \gap
 \key{Did the statements change?}\par\vspace{1mm}
-A separate regression checked 175 public declarations. Lean accepted each earlier proof at the new theorem's type and each new proof at the earlier type.
+A separate regression checked 178 public declarations. Lean accepted each earlier proof at the new theorem's type and each new proof at the earlier type.
 \end{frame}
 
 \source{README.md}{Intval2Lean on GitHub}

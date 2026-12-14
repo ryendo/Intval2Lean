@@ -630,46 +630,51 @@ $$
 XY\in C.
 $$
 
-The following methods prove the same theorem for the same order-8 matrices and the same 64 output intervals.
+The following methods target the same theorem for identical order-8 matrices and 64 output intervals. Each output is a scalar interval inner product. The `norm_num` build exceeded the 60-second limit.
 
-| Method               | Certificates |      Source |      Build |     Replay |
-| -------------------- | -----------: | ----------: | ---------: | ---------: |
-| Direct entrywise     |            0 |     17.9 kB |    14.25 s |    18.12 s |
-| `norm_num`           |            0 |     18.1 kB |      >60 s |          — |
-| Explicit term bounds |          512 |     94.0 kB |    32.75 s |    37.08 s |
-| **Packed signed**    |        **0** | **25.4 kB** | **2.43 s** | **6.16 s** |
+| Method | Scalar witnesses | Source | Build | Replay |
+|---|---:|---:|---:|---:|
+| Direct entrywise | 0 | 18.0 kB | 12.92 s | 16.32 s |
+| `norm_num` | 0 | 18.1 kB | >60 s | — |
+| Explicit term bounds | 512 | 94.0 kB | 30.95 s | 38.38 s |
+| Packed signed (auto) | 0 | 25.4 kB | 2.23 s | 4.94 s |
+| Structural fields | 0 | 16.6 kB | 2.85 s | 5.95 s |
 
-Here, **Certificates** is the number of explicit scalar interval witnesses stored in the proof, **Source** is the size of the generated Lean file, **Build** includes Lean startup, imports, compilation, and the axiom audit, and **Replay** is the time for an independent `leanchecker` verification.
+The termwise proof stores $8^3=512$ interval witnesses. The packed proof checks each row as an integer identity or inequality. Its median build took **2.23 s** versus **30.95 s** for the termwise proof (13.88×). Startup and imports account for much of the time on small examples.
 
-For the same theorem, replacing the $8^3=512$ explicit scalar certificates by the packed representation gives
+#### Explicit numerical outputs at larger orders
 
-$$
-32.75\ \mathrm{s}
-\longrightarrow
-2.43\ \mathrm{s}
-\qquad
-(13.48\times).
-$$
+Here $C$ is the matrix returned by IntervalArithmetic.jl's matrix multiplication. For each order, both methods use identical $A,B,C$ endpoint files. Lean checks **all** $n^2$ submitted intervals. The baseline is the signed checker explained above. The automatic path uses lower endpoints and widths at orders 32 and 64, and an eight-term convolution with exact endpoint corrections at order 128.
+
+| Order | Signed source | Auto source | Signed build | Auto build | Signed replay | Auto replay |
+|---:|---:|---:|---:|---:|---:|---:|
+| 32 | 343.7 kB | 192.1 kB | 6.30 s | 4.44 s | 8.69 s | 6.57 s |
+| 64 | 1,369.1 kB | 726.9 kB | 18.54 s | 10.54 s | 19.19 s | 10.83 s |
+| 128 | 5,406.7 kB | 4,577.5 kB | 98.02 s | 22.78 s | 69.83 s | 8.65 s |
+
+At order 128 the automatic certificate reduced median build time by a factor of **4.30** and independent replay time by **8.07**. If the auxiliary grid cannot certify the submitted bounds, the planner falls back to exact packed rows.
+
+**Source** counts the generated Lean file in decimal kB. **Build** includes startup, prebuilt imports, elaboration, kernel checking and the axiom audit. **Replay** uses a separate `leanchecker` process. Timings above use three fresh runs per completed case. The larger comparison alternates execution order. [Methods, block sizes and planner](docs/kernel-products.md) · [Raw samples](benchmark/results/kernel2/study.json) · [All tables](benchmark/results/kernel2/tables.md)
 
 #### Numerical interval multiplication
 
-For the same order-128 binary64 interval matrices, the numerical libraries compute $C=AB$. Times are medians of nine runs after warmup.
+These libraries computed their own output intervals for the same order-128 binary64 inputs. Times are medians of nine products after warmup. The width ratio compares the sum of interval widths to the Julia result.
 
-| Library                                                      | Version |         Time | Total-width ratio |
-| ------------------------------------------------------------ | ------- | -----------: | ----------------: |
-| [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl) | 1.0.14  | **1.615 ms** |          1.000000 |
-| [kv](https://verifiedby.me/kv/)                              | 0.4.62  |   281.864 ms |      **0.990191** |
+| Library | Version | Time | Total-width ratio |
+|---|---:|---:|---:|
+| [IntervalArithmetic.jl](https://github.com/JuliaIntervals/IntervalArithmetic.jl) | 1.0.14 | 1.712 ms | 1.000000 |
+| [kv](https://verifiedby.me/kv/) | 0.4.62 | 81.283 ms | 0.990191 |
 
-Note that kv uses a scalar triple loop and produced an enclosure with about 0.98% smaller total width.
+The kv scalar triple loop returned about 0.98% less total width. These times cover numerical multiplication alone.
 
 #### Structured Lean verification for larger matrices
 
-These larger-order timings use structured certificates. They do **not** mean that Lean is checking $n^2$ separately supplied numerical output intervals; the theorem compactly represents the enclosure for all entries.
+These certificates describe the enclosure for every entry by a shared formula. They **do not** verify $n^2$ independently submitted numerical output intervals. Each timing sums the fresh module checks in one complete run.
 
-|  Order |   Build |   Replay |
-| -----: | ------: | -------: |
-|  1,024 |  7.52 s |   7.05 s |
-| 10,000 | 66.24 s | 177.26 s |
+| Order | Build | Replay |
+|---:|---:|---:|
+| 1,024 | 2.53 s | 5.50 s |
+| 10,000 | 65.54 s | 177.22 s |
 
 ## Scope and verification
 
@@ -677,18 +682,18 @@ Intval2Lean also supports the following interval, linear-algebra, spectral, and 
 
 | Capability                                                   | Lean certifies                                               | Representative benchmark                                     |                    Build |
 | ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ | -----------------------: |
-| [**Interval geometry**](docs/operations.md#interval-geometry) | Intersection, hull, and midpoint bisection of intervals      | $[-2,3]\cap[1,4]$                                            |               **1.65 s** |
-| [**Scalar & entrywise arithmetic**](docs/operations.md#scalar-functions-and-entrywise-maps) | $f(x)\in J$ and entrywise $f(X_{ij})\in C_{ij}$, including complex real/imaginary bounds | $\sin x$ on $[-10,10]$<br>Entrywise square, order 50,000     | **2.44 s**<br>**1.96 s** |
-| [**Matrix & vector arithmetic**](docs/operations.md#vector-and-matrix-operations) | $X\pm Y$, $XY$, $X^\mathsf{T}$, $Xv$, $uv^\mathsf{T}$, and $u^\mathsf{T}v$ enclosures | Dense $128\times128$ interval product; 16,384 output intervals |             **134.87 s** |
-| [**Norms, reductions & determinants**](docs/operations.md#norms-reductions-and-determinants) | Bounds for $\lVert X\rVert_F$, $\lVert X\rVert_{p\to p}$, sums, traces, and determinants | Frobenius norm, order 50,000<br>Bidiagonal determinant, order 32,768 | **2.19 s**<br>**2.30 s** |
-| [**Linear solves & inverses**](docs/operations.md#linear-solves-inverses-and-right-quotients) | $\det X\ne0$, $X^{-1}$, $X^{-1}Y$, $XY^{-1}$, and condition-number bounds | Diagonal inverse, order 16,384<br>Right quotient, order 16,384 | **2.27 s**<br>**5.61 s** |
-| [**Definiteness & spectra**](docs/guide.md#matrix-arithmetic-and-spectral-guarantees) | Positive (semi)definiteness and real/complex spectral enclosures | Positive-definite diagonal matrix, order 50,000<br>Sparse real spectrum, order 50,000 | **2.46 s**<br>**1.99 s** |
-| [**Numbered eigenvalues**](docs/operations.md#numbered-eigenvalues) | $\ell\le\lambda_k(X,Y)\le u$ for symmetric generalized eigenproblems with $Y\succ0$ | 25,000th eigenvalue of an order-50,000 tridiagonal pencil    |               **2.18 s** |
-| [**Expressions & calculus**](docs/operations.md#expressions-and-calculus) | Function, derivative, integral, and unique-root enclosures   | $4\times4$ Jacobian<br>$\int_0^1x^2\,dx$ on 16 subintervals  | **2.64 s**<br>**2.98 s** |
+| [**Interval geometry**](docs/operations.md#interval-geometry) | Intersection, hull, and midpoint bisection of intervals      | $[-2,3]\cap[1,4]$                                            |               **2.28 s** |
+| [**Scalar & entrywise arithmetic**](docs/operations.md#scalar-functions-and-entrywise-maps) | $f(x)\in J$ and entrywise $f(X_{ij})\in C_{ij}$, including complex real/imaginary bounds | $\sin x$ on $[-10,10]$<br>Entrywise square, order 50,000     | **2.92 s**<br>**2.53 s** |
+| [**Matrix & vector arithmetic**](docs/operations.md#vector-and-matrix-operations) | $X\pm Y$, $XY$, $X^\mathsf{T}$, $Xv$, $uv^\mathsf{T}$, and $u^\mathsf{T}v$ enclosures | Dense $128\times128$ interval product; 16,384 output intervals |             **22.78 s** |
+| [**Norms, reductions & determinants**](docs/operations.md#norms-reductions-and-determinants) | Bounds for $\lVert X\rVert_F$, $\lVert X\rVert_{p\to p}$, sums, traces, and determinants | Frobenius norm, order 50,000<br>Bidiagonal determinant, order 32,768 | **2.65 s**<br>**2.85 s** |
+| [**Linear solves & inverses**](docs/operations.md#linear-solves-inverses-and-right-quotients) | $\det X\ne0$, $X^{-1}$, $X^{-1}Y$, $XY^{-1}$, and condition-number bounds | Diagonal inverse, order 16,384<br>Right quotient, order 16,384 | **3.35 s**<br>**8.10 s** |
+| [**Definiteness & spectra**](docs/guide.md#matrix-arithmetic-and-spectral-guarantees) | Positive (semi)definiteness and real/complex spectral enclosures | Positive-definite diagonal matrix, order 50,000<br>Sparse real spectrum, order 50,000 | **2.89 s**<br>**2.62 s** |
+| [**Numbered eigenvalues**](docs/operations.md#numbered-eigenvalues) | $\ell\le\lambda_k(X,Y)\le u$ for symmetric generalized eigenproblems with $Y\succ0$ | 25,000th eigenvalue of an order-50,000 tridiagonal pencil    |               **3.15 s** |
+| [**Expressions & calculus**](docs/operations.md#expressions-and-calculus) | Function, derivative, integral, and unique-root enclosures   | $4\times4$ Jacobian<br>$\int_0^1x^2\,dx$ on 16 subintervals  | **3.43 s**<br>**3.78 s** |
 
 **Computing environment.** AMD Ryzen 7 H 255, Ubuntu 26.04 LTS (x86-64), Julia 1.10.14 and Lean 4.33.1. Each checker used one logical CPU, one worker and prebuilt dependencies.
 
-For repeated checks, use `verify(proofs)` when all results are ready, or `with_verifier() do session` and `verify(session,p)` as results arrive. On **102 certificates covering all 92 operation IDs**, separate Lean invocations took **196.73 s**, a session reusing imports took **67.11 s**, and one batch took **14.31 s**. Lean checks each proof and audits each certificate’s `result`. A separate regression compared the **175 public theorem declarations** from these examples before and after optimization. Lean checked that each old proof has the new theorem’s type and conversely. [Per-operation measurements and theorem comparisons](docs/benchmarks.md#repeated-checks-across-the-operation-registry)
+For repeated checks, use `verify(proofs)` when all results are ready, or `with_verifier() do session` and `verify(session,p)` as results arrive. On **102 certificates covering all 92 operation IDs**, separate Lean invocations took **271.48 s**, a session reusing imports took **93.29 s**, and one batch took **19.85 s**. Lean checks each proof and audits each certificate’s `result`. A separate regression compared the **178 public theorem declarations** from these examples before and after optimization. Lean checked that each old proof has the new theorem’s type and conversely. [Per-operation measurements and theorem comparisons](docs/benchmarks.md#repeated-checks-across-the-operation-registry)
 
 [Full benchmarks and reproducible inputs](docs/benchmarks.md) · [Operation reference](docs/operations.md) · [Slides (PDF)](docs/slides/intval2lean.pdf)
 

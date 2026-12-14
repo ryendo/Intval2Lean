@@ -84,7 +84,15 @@ function convolution_pair(io,lit,A,C,channelRows,t,i,arithmetic,compact)
     end
     println(io,"private def row$i : ConvolutionEnclosure.Row cfg cfg.a bank.blocks := ⟨a$i,c$i,z$i,by")
     println(io,"  intro t; cases t")
-    checker = arithmetic===:natural ? "ConvolutionNatural.identified radix bank natBank" : "ConvolutionCertificate.identified radix bank"
+    checker = if arithmetic === :kernel
+        "ConvolutionKernel.identifySigned radix bank"
+    elseif arithmetic === :natural_kernel
+        "ConvolutionKernel.identifyNatural radix bank natBank"
+    elseif arithmetic === :natural
+        "ConvolutionNatural.identified radix bank natBank"
+    else
+        "ConvolutionCertificate.identified radix bank"
+    end
     for tag in SEPARABLE_TAGS
         println(io,"  · exact $checker .$tag a$i (src$i .$tag) (z$i .$tag) ",
                    "(by decide +kernel) (by decide +kernel)")
@@ -92,10 +100,22 @@ function convolution_pair(io,lit,A,C,channelRows,t,i,arithmetic,compact)
     println(io,"  ,by decide +kernel, by decide +kernel⟩")
 end
 
+function convolution_conclusion(io,t,rows)
+    (;m,p,G,K,da,db) = t
+    println(io,"private def rows : Rows $m (ConvolutionEnclosure.Row cfg cfg.a bank.blocks) := ",rows)
+    println(io,"def inputA := SeparableProduct.scaledBoxes (ConvolutionEnclosure.lhs (m:=$m) (G:=$G) (k:=$K) (p:=$p) (s:=cfg) (a:=cfg.a) (b:=bank.blocks) rows) $da")
+    println(io,"def inputB := SeparableProduct.scaledBoxes (ConvolutionEnclosure.rhs bank.blocks) $db")
+    println(io,"def output := SeparableProduct.scaledBoxes (ConvolutionEnclosure.out (m:=$m) (G:=$G) (k:=$K) (p:=$p) (s:=cfg) (a:=cfg.a) (b:=bank.blocks) rows) ($da*$db)")
+    println(io,"theorem inputA_valid : Valid inputA := ConvolutionEnclosure.valid_left (m:=$m) (G:=$G) (k:=$K) (p:=$p) (base:=blockCfg.base) cfg bank.blocks rows $da")
+    println(io,"theorem inputB_valid : Valid inputB := ConvolutionEnclosure.valid_right (G:=$G) (k:=$K) (p:=$p) (base:=blockCfg.base) bank.blocks $db")
+    println(io,"theorem result (X : Family inputA) (Y : Family inputB) : Encloses output (X.val * Y.val) :=")
+    println(io,"  ConvolutionEnclosure.enclosed (m:=$m) (G:=$G) (k:=$K) (p:=$p) (base:=blockCfg.base) (da:=$da) (db:=$db) cfg limits bank.blocks rows (by decide +kernel) (by decide +kernel) X Y")
+end
+
 function write_convolution_coarse(directory,A,B,C,ch;name,rows_per_module,block_size,arithmetic,right_blocks_per_module=rows_per_module,compact_output=false)
     t = convolution_parameters(A,B,C,block_size)
     compact = compact_convolution_parameters(t,compact_output)
-    (;m,n,p,G,K,da,db) = t
+    (;m,n,p,G,K) = t
     meta = TOML.parsefile(joinpath(ch,"channels.toml"))
     meta["format"]=="intval2lean-integer-channels-v1" &&
         (meta["rows"],meta["inner"],meta["columns"],meta["fraction_bits"])==(m,n,p,A.bits) ||
@@ -106,10 +126,11 @@ function write_convolution_coarse(directory,A,B,C,ch;name,rows_per_module,block_
     mods = String[]
     mktempdir(dirname(dest)) do tmp
         emit(f,label,imports) = emit_product_module(f,tmp,mods,name,label,imports,max(m,n,p))
-        use_natural = arithmetic===:natural
+        use_natural = arithmetic in (:natural,:natural_kernel)
         modulus = use_natural ? t.q^(p*K) : nothing
         bank_sums = zeros(BigInt,4)
         library = use_natural ? "Intval2Lean.ConvolutionNatural" : "Intval2Lean.ConvolutionCertificate"
+        arithmetic in (:kernel,:natural_kernel) && (library = "Intval2Lean.ConvolutionKernel")
         cfg = emit("Constants",[library]) do io,lit
             convolution_config(io,lit,t)
             isnothing(compact) || emit_convolution_spread(io,lit,compact)
@@ -144,6 +165,7 @@ function write_convolution_coarse(directory,A,B,C,ch;name,rows_per_module,block_
                 label = "RowGroup$g"
                 push!(rowgroups,label)
                 mod = emit(label,[right]) do io,lit
+                    println(io,"set_option exponentiation.threshold ",max(256,t.w*K))
                     for i in ids
                         for (stream,buf) in zip(streams,rows)
                             read!(stream,buf)
@@ -158,14 +180,7 @@ function write_convolution_coarse(directory,A,B,C,ch;name,rows_per_module,block_
             end
         end
         emit("",rowmods) do io,lit
-            println(io,"private def rows : Rows $m (ConvolutionEnclosure.Row cfg cfg.a bank.blocks) := ",join_row_groups(rowgroups))
-            println(io,"def inputA := SeparableProduct.scaledBoxes (ConvolutionEnclosure.lhs (m:=$m) (G:=$G) (k:=$K) (p:=$p) (s:=cfg) (a:=cfg.a) (b:=bank.blocks) rows) $da")
-            println(io,"def inputB := SeparableProduct.scaledBoxes (ConvolutionEnclosure.rhs bank.blocks) $db")
-            println(io,"def output := SeparableProduct.scaledBoxes (ConvolutionEnclosure.out (m:=$m) (G:=$G) (k:=$K) (p:=$p) (s:=cfg) (a:=cfg.a) (b:=bank.blocks) rows) ($da*$db)")
-            println(io,"theorem inputA_valid : Valid inputA := ConvolutionEnclosure.valid_left (m:=$m) (G:=$G) (k:=$K) (p:=$p) (base:=blockCfg.base) cfg bank.blocks rows $da")
-            println(io,"theorem inputB_valid : Valid inputB := ConvolutionEnclosure.valid_right (G:=$G) (k:=$K) (p:=$p) (base:=blockCfg.base) bank.blocks $db")
-            println(io,"theorem result (X : Family inputA) (Y : Family inputB) : Encloses output (X.val * Y.val) :=")
-            println(io,"  ConvolutionEnclosure.enclosed (m:=$m) (G:=$G) (k:=$K) (p:=$p) (base:=blockCfg.base) (da:=$da) (db:=$db) cfg limits bank.blocks rows (by decide +kernel) (by decide +kernel) X Y")
+            convolution_conclusion(io,t,join_row_groups(rowgroups))
             println(io,"#intval2lean_check result\n#print axioms result")
         end
         mv(tmp,dest)
@@ -179,11 +194,13 @@ dimension must be divisible by block_size. With compact_output=true the kernel
 expands output fields using shared shifts and masks when their stride admits compression.
 The default chooses a divisor
 of four; block_size=1 works for any positive inner dimension. Set
-`arithmetic=:natural` to share modular corrections between rows."""
+`arithmetic=:natural` to share modular corrections between rows.
+Use :kernel or :natural_kernel to select the equivalent list recursors and
+kernel integer comparisons for signed or natural words, respectively."""
 function write_convolution_product(directory::AbstractString,A::AbstractMatrix,B::AbstractMatrix,C::AbstractMatrix;
         name="ConvolutionProduct",bits::Int=14,rows_per_module::Int=16,block_size::Int=gcd(size(A,2),4),
         right_blocks_per_module::Int=rows_per_module,gap_rows=nothing,channels=nothing,arithmetic::Symbol=:signed,compact_output::Bool=false,on_failure=nothing)
-    arithmetic in (:natural,:signed) || throw(ArgumentError("arithmetic must be :signed or :natural"))
+    arithmetic in (:natural,:signed,:kernel,:natural_kernel) || throw(ArgumentError("unknown convolution arithmetic $arithmetic"))
     right_blocks_per_module > 0 || throw(ArgumentError("right_blocks_per_module must be positive"))
     block_size > 0 && size(A,2)%block_size == 0 ||
         throw(ArgumentError("block_size must be a positive divisor of the inner dimension"))
@@ -205,4 +222,66 @@ function write_convolution_product(directory::AbstractString,A::AbstractMatrix,B
             "the four-product enclosure does not fit the submitted output at $(Tuple(info["first_failure"]))"))
         build(path)
     end
+end
+
+# The single-module path keeps all four witnesses in memory. The bound
+# controls the producer only. Lean checks each selected coefficient again.
+function inline_channels(left,right,out)
+    m,n = size(left)
+    p = size(right,2)
+    lhs,rhs = Matrix{Float64}(undef,m,n),Matrix{Float64}(undef,n,p)
+    channels = map(SEPARABLE_CHANNELS) do (_,x,y)
+        a = fill_channel!(lhs,left,1,Val(x))
+        b = fill_channel!(rhs,right,1,Val(y))
+        big(n)*a*b < CHANNEL_INTEGER_LIMIT ||
+            throw(ProofWitnessUnavailable("channel dot products exceed the exact integer budget"))
+        Int64.(lhs*rhs)
+    end
+    for j in 1:p, i in 1:m
+        mid,diff,mr,rm = map(x->widen(x[i,j]),channels)
+        lo,hi = directed_indices(out,i,j)
+        4*widen(lo) <= mid+diff-mr-rm && mid+diff+mr+rm <= 4*widen(hi) ||
+            throw(ProofWitnessUnavailable("four-product bound does not fit at ($i,$j)"))
+    end
+    channels
+end
+
+function inline_convolution(A,B,C;name="ConvolutionProduct",bits::Int=14,
+                            block_size::Int=gcd(size(A,2),8),arithmetic::Symbol=:kernel)
+    arithmetic in (:kernel,:signed,:natural,:natural_kernel) ||
+        throw(ArgumentError("unknown convolution arithmetic $arithmetic"))
+    left,right,out = directed_inputs(A,B,C,bits,name)
+    channels = inline_channels(left,right,out)
+    t = convolution_parameters(left,right,out,block_size)
+    (;m,n,p,G,K) = t
+    compact = compact_convolution_parameters(t,true)
+    natural = arithmetic in (:natural,:natural_kernel)
+    modulus = natural ? t.q^(p*K) : nothing
+    sums = zeros(BigInt,4)
+    io = IOBuffer()
+    packed_header(io,name,["Intval2Lean.ConvolutionKernel","Intval2Lean.DirectedGrid"],max(m,n,p))
+    println(io,"namespace Coarse")
+    convolution_config(io,lean_hex,t)
+    isnothing(compact) || emit_convolution_spread(io,lean_hex,compact)
+    natural && println(io,"def natModulus : ℕ := ((2:ℕ)^$(t.w))^$(p*K)")
+    for g in 1:G
+        convolution_right(io,lean_hex,right,t,g,modulus,sums)
+    end
+    convolution_bank(io,t,"bank",1:G)
+    if natural
+        natural_group(io,lean_hex,"bank",1:G,sums)
+        natural_bank(io,lean_hex,["bank"],sums,modulus,t)
+    end
+    println(io,"set_option exponentiation.threshold ",max(256,t.w*K))
+    for i in 1:m
+        rows = map(x->view(x,i,:),channels)
+        convolution_pair(io,lean_hex,left,out,rows,t,i,arithmetic,compact)
+    end
+    convolution_conclusion(io,t,"⟨["*join(("row$i" for i in 1:m),",")*"],rfl⟩")
+    println(io,"end Coarse")
+    emit_grid_gaps(io,"A",left)
+    emit_grid_gaps(io,"B",right)
+    gaps = emit_grid_gaps(io,"C",out)
+    grid_conclusion(io,"Coarse")
+    finish_artifact(io,:mul,GridOutput(out,gaps),name)
 end
