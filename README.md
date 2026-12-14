@@ -576,7 +576,7 @@ The **55.07 s** measurement certifies a formula for the two bounds at every posi
 
 ## Scope and verification
 
-**Each theorem states its domain and hypotheses.** Write $X\in A$ for entrywise membership. The indexed-eigenvalue guarantee, for example, ranges over the symmetric members of the input boxes. Timings use fresh Lean processes on one logical CPU with dependencies prebuilt. The random order-128 product reports a single run. Other times are medians of three runs. They include startup, imports and the axiom audit. Timing starts after Julia writes the certificate.
+Intval2Lean supports the following interval, linear-algebra, spectral, and calculus certificates.
 
 | Feature | What Lean proves | Example calculation (Lean verification time) |
 |---|---|---|
