@@ -45,3 +45,9 @@ import Intval2Lean.ChannelBounds
 import Intval2Lean.CompactDot
 import Intval2Lean.ConvolutionCertificate
 import Intval2Lean.ConvolutionNatural
+import Intval2Lean.ColumnCover
+import Intval2Lean.MomentProjection
+import Intval2Lean.RowWords
+import Intval2Lean.Alphabet
+import Intval2Lean.ColumnMargin
+import Intval2Lean.ColumnDelta

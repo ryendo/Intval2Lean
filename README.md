@@ -654,6 +654,24 @@ For a single file, use `product_proof(A,B,C)` for automatic selection or `produc
 
 [Proof and reproduction](docs/fused-products.md) · [Measurements and ranges](benchmark/results/kernel3/tables.md) · [Raw trials](benchmark/results/kernel3/study.json)
 
+### Dense products with related columns
+
+Use `product_proof(A,B,C; backend=:envelope, scales=s)` when the columns of B fit in positive integer multiples of a common interval column. The same multiplier must carry the verified output into each submitted column of C. Each B and C cell has its own numerical corrections. The generator tries the existing adaptive and exact methods if a cover fails. The automatic backend is unchanged.
+
+We tested this on a **favorable dense family** with mixed signs, independent endpoint perturbations and one prototype. Both methods received the same A, B and C. The table compares [the previous fused implementation](https://github.com/ryendo/Intval2Lean/commit/e70c2a90704582f6a6b4efeccaf48bb64d5688bb) with the column cover. All $n^2$ output intervals are explicit, with independent readback of the encoded endpoints.
+
+| Order | Full block length | Type checking, full → cover | Fresh build, full → cover | Separate `leanchecker`, full → cover |
+|---:|---:|---:|---:|---:|
+| 128 | 8 | 1.07 → 0.912 s | 2.88 → 3.38 s | 5.64 → 6.55 s |
+| 1,024 | 32 | 54.0 → 5.05 s | 73.87 → 14.83 s | 57.52 → 8.98 s |
+| 2,048 | 16 | 284.5 → 14.35 s | 343.16 → 46.03 s | 268.32 → 15.53 s |
+
+These are two-run medians on Lean 4.33.1. Type checking uses the profiler counter. Build and replay include startup. At order 1,024, build peak RSS fell from 2,575 to 2,008 MiB and source size fell from 41,046,998 to 14,822,779 bytes. Small cases can take longer. At order 2,048 the length-8 baseline hit the 3,550 MiB limit twice. The length-16 baseline and cover both used a 5,070 MiB limit and completed twice.
+
+At order 4,096 the cover alone checked 16,777,216 submitted intervals in 116.52 s including 32.1 s of type checking, with 32.59 s for replay. The study provides no general near-quadratic bound for arbitrary dense products.
+
+[Proof, input binding and reproduction](docs/column-covers.md) · [Results and ranges](benchmark/results/kernel4/tables.md) · [Raw measurements](benchmark/results/kernel4/study.json) · [Exact reductions and research limits](docs/verification-landscape.md)
+
 ### Earlier comparisons
 
 The following methods target the same theorem for identical order-8 matrices and 64 output intervals. Each output is a scalar interval inner product. The `norm_num` build exceeded the 60-second limit.

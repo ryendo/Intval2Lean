@@ -36,7 +36,7 @@ def validate(data):
             # This study describes the historical producer. Keep the recorded
             # hashes intact when the current implementation has moved on.
             if file not in {"Intval2Lean.lean", "src/Intval2Lean.jl", "src/interface.jl",
-                            "src/convolution_product.jl", "src/product_plan.jl"}:
+                            "src/convolution_product.jl", "src/convolution_words.jl", "src/product_plan.jl"}:
                 raise ValueError("source changed: " + file)
             revision = "fa48dedc95b931010f06307a9d3058742c3de8ba"
             blob = subprocess.check_output(["git", "show", revision + ":" + file])

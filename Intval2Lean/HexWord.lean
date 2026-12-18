@@ -5,7 +5,7 @@ open Lean Elab Term
 
 -- Lean's standard numeral reader multiplies the whole prefix by 16 for
 -- every digit. Use it on short leaves, then concatenate balanced halves.
-private partial def readHex (s : String) (start count : Nat) : Option Nat := do
+partial def readHex (s : String) (start count : Nat) : Option Nat := do
   if count ≤ 512 then
     -- A leading one preserves zero digits and detects skipped separators.
     let v ← Syntax.decodeNatLitVal? ("0x1" ++ String.Pos.Raw.extract s ⟨start⟩ ⟨start+count⟩)

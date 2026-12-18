@@ -1,0 +1,366 @@
+{
+  "k8-1024": {
+    "bytes": 38690745,
+    "source": "2a2aefa2d174741f86758fb16d981167a07432f6162b477b45646f994dbbe6fe",
+    "runs": [
+      {
+        "cpu": [
+          7
+        ],
+        "trial": 1,
+        "seconds": 72,
+        "MiB": 3550,
+        "source": "2a2aefa2d174741f86758fb16d981167a07432f6162b477b45646f994dbbe6fe",
+        "source_B": 38690745,
+        "build": {
+          "status": "timeout",
+          "wall_s": 72.18817,
+          "peak_KiB": 2515836,
+          "cpu_s": 71.63841
+        }
+      },
+      {
+        "cpu": [
+          7
+        ],
+        "trial": 2,
+        "seconds": 72,
+        "MiB": 3550,
+        "source": "2a2aefa2d174741f86758fb16d981167a07432f6162b477b45646f994dbbe6fe",
+        "source_B": 38690745,
+        "build": {
+          "status": "exit-7",
+          "wall_s": 4.746,
+          "peak_KiB": 1907620,
+          "cpu_s": 3.55244
+        }
+      }
+    ],
+    "producer": {
+      "generation_s": [
+        1.338690567,
+        1.352113493,
+        1.308246921
+      ],
+      "producer_peak_KiB": 826444,
+      "status": "ok",
+      "save_s": [
+        0.008068536,
+        0.023727914,
+        0.02104045
+      ],
+      "allocated_B": [
+        1850448504,
+        1850448504,
+        1850448504
+      ],
+      "inputs": {
+        "B": "ab9c08436b4d1c39c4e377bd34f29df08be7301b08bf0f899490cb9d38d7fe0e",
+        "A": "877b49f6401d7fad14b97b0fe3f9b2ddfbcef9d007ea0ab73bd415c22ce34c52",
+        "C": "39c950e508af89bb0b0227f4fed8c4fa73634ea3f5402627826c4a00680bed59"
+      }
+    },
+    "decode": {
+      "endpoints": 6291456,
+      "stride": 24,
+      "block": 8,
+      "inner_blocks": 128,
+      "prototypes": 1024,
+      "rhs_bits": 196608,
+      "long_bits": 196776,
+      "block_products": 524288,
+      "inputs": {
+        "A": "877b49f6401d7fad14b97b0fe3f9b2ddfbcef9d007ea0ab73bd415c22ce34c52",
+        "B": "ab9c08436b4d1c39c4e377bd34f29df08be7301b08bf0f899490cb9d38d7fe0e",
+        "C": "39c950e508af89bb0b0227f4fed8c4fa73634ea3f5402627826c4a00680bed59"
+      },
+      "source": "2a2aefa2d174741f86758fb16d981167a07432f6162b477b45646f994dbbe6fe"
+    }
+  },
+  "thin-2048": {
+    "bytes": 59002085,
+    "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d",
+    "runs": [
+      {
+        "cpu": [
+          3
+        ],
+        "trial": 1,
+        "seconds": 72,
+        "MiB": 3550,
+        "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d",
+        "source_B": 59002085,
+        "build": {
+          "status": "ok",
+          "wall_s": 34.25857,
+          "peak_KiB": 2392176,
+          "cpu_s": 34.02828
+        },
+        "profile_s": {
+          ".olean serialization": 0.867,
+          "attribute application": 0.00719,
+          "blocked (unaccounted)": 0.051000000000000004,
+          "compilation (IR)": 0.07200000000000001,
+          "compilation (LCNF base)": 0.507,
+          "compilation (LCNF impure)": 0.46900000000000003,
+          "compilation (LCNF mono)": 0.9540000000000001,
+          "elaboration": 5.83,
+          "fix level params": 0.005240000000000001,
+          "import": 1.0,
+          "initialization": 0.0252,
+          "instantiate metavars": 0.017,
+          "interpretation": 15.0,
+          "let-to-have transformation": 0.00865,
+          "linting": 0.302,
+          "module linting": 9.520000000000001e-07,
+          "overlappingInstancesLinter": 0.129,
+          "parsing": 0.989,
+          "process pre-definitions": 1.59,
+          "share common exprs": 0.0337,
+          "tactic execution": 0.602,
+          "tacticAnalysis": 0.8180000000000001,
+          "type checking": 10.1,
+          "typeclass inference": 0.665
+        },
+        "claims": [
+          "Study"
+        ],
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "olean_B": 47700496,
+        "replay": {
+          "status": "ok",
+          "wall_s": 14.7998,
+          "peak_KiB": 1598128,
+          "cpu_s": 14.68481
+        }
+      },
+      {
+        "cpu": [
+          3
+        ],
+        "trial": 2,
+        "seconds": 72,
+        "MiB": 3550,
+        "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d",
+        "source_B": 59002085,
+        "build": {
+          "status": "exit-7",
+          "wall_s": 20.30136,
+          "peak_KiB": 2029688,
+          "cpu_s": 17.95489
+        }
+      }
+    ],
+    "producer": {
+      "generation_s": [
+        4.809851644,
+        4.670967557,
+        4.74135277
+      ],
+      "producer_peak_KiB": 1455792,
+      "status": "ok",
+      "save_s": [
+        0.012921442,
+        0.042046687,
+        0.032876501
+      ],
+      "allocated_B": [
+        4856470280,
+        4856470280,
+        4856470280
+      ],
+      "inputs": {
+        "B": "114f8435ee284ab990c7f928dac7b8e844f6c0190555951470830d29b7bee658",
+        "A": "e0b5452bd2ab998709617a30034fdb0ce8d5d735a228a3b733f3ec957b8b0d35",
+        "C": "2a80d0b7e4c82419270f041033a3dcc646cffcbb382afad2f43484bc1bc72900"
+      }
+    },
+    "decode": {
+      "endpoints": 25165824,
+      "stride": 24,
+      "block": 2048,
+      "inner_blocks": 1,
+      "prototypes": 1,
+      "rhs_bits": 49152,
+      "long_bits": 98280,
+      "block_products": 8192,
+      "inputs": {
+        "A": "e0b5452bd2ab998709617a30034fdb0ce8d5d735a228a3b733f3ec957b8b0d35",
+        "B": "114f8435ee284ab990c7f928dac7b8e844f6c0190555951470830d29b7bee658",
+        "C": "2a80d0b7e4c82419270f041033a3dcc646cffcbb382afad2f43484bc1bc72900"
+      },
+      "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d"
+    }
+  },
+  "notes": [
+    "The first baseline generation job hit its 300 second process limit during repeated source comparison at k8-512. Repeated with a direct string comparison in a new directory.",
+    "An initial measurement driver started before the full k8-512 producer metadata was ready. Completed smaller samples were retained. The remaining cases ran after generation.",
+    "The 72 second k8-1024 pilot timed out. The second k8-1024 and thin-2048 trials died with SIGBUS during a local replacement of the imported HexWord module. Both series were repeated from the same certificate sources after stabilizing imports. No crash or timeout enters a speed ratio.",
+    "The first test process had the original Julia module loaded before compact_rows was added. All preceding tests passed and it reported an unknown keyword in the new tests. Run the suite in a fresh Julia process.",
+    "The 160 second repeat of thin-2048 succeeded twice. The final comparison repeats both k16-2048 and thin-2048 with the same 460 second and 5070 MiB limits."
+  ],
+  "thin-2048-160s": {
+    "bytes": 59002085,
+    "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d",
+    "runs": [
+      {
+        "cpu": [
+          5
+        ],
+        "trial": 1,
+        "seconds": 160,
+        "MiB": 3550,
+        "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d",
+        "source_B": 59002085,
+        "build": {
+          "status": "ok",
+          "wall_s": 30.86625,
+          "peak_KiB": 2396620,
+          "cpu_s": 30.56054
+        },
+        "profile_s": {
+          ".olean serialization": 0.753,
+          "attribute application": 0.00488,
+          "blocked (unaccounted)": 0.037200000000000004,
+          "compilation (IR)": 0.0706,
+          "compilation (LCNF base)": 0.462,
+          "compilation (LCNF impure)": 0.406,
+          "compilation (LCNF mono)": 0.881,
+          "elaboration": 5.04,
+          "fix level params": 0.00485,
+          "import": 0.881,
+          "initialization": 0.0223,
+          "instantiate metavars": 0.0149,
+          "interpretation": 13.8,
+          "let-to-have transformation": 0.00741,
+          "linting": 0.255,
+          "module linting": 1.31e-06,
+          "overlappingInstancesLinter": 0.12,
+          "parsing": 0.877,
+          "process pre-definitions": 1.53,
+          "share common exprs": 0.0345,
+          "tactic execution": 0.551,
+          "tacticAnalysis": 0.625,
+          "type checking": 8.46,
+          "typeclass inference": 0.5710000000000001
+        },
+        "claims": [
+          "Study"
+        ],
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "olean_B": 47700496,
+        "replay": {
+          "status": "ok",
+          "wall_s": 13.75859,
+          "peak_KiB": 1598108,
+          "cpu_s": 13.63722
+        }
+      },
+      {
+        "cpu": [
+          5
+        ],
+        "trial": 2,
+        "seconds": 160,
+        "MiB": 3550,
+        "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d",
+        "source_B": 59002085,
+        "build": {
+          "status": "ok",
+          "wall_s": 39.14308,
+          "peak_KiB": 2377924,
+          "cpu_s": 38.6869
+        },
+        "profile_s": {
+          ".olean serialization": 1.0,
+          "attribute application": 0.00781,
+          "blocked (unaccounted)": 0.127,
+          "compilation (IR)": 0.07959999999999999,
+          "compilation (LCNF base)": 0.642,
+          "compilation (LCNF impure)": 0.419,
+          "compilation (LCNF mono)": 1.25,
+          "elaboration": 6.67,
+          "fix level params": 0.00556,
+          "import": 1.11,
+          "initialization": 0.027899999999999998,
+          "instantiate metavars": 0.020100000000000003,
+          "interpretation": 16.2,
+          "let-to-have transformation": 0.0106,
+          "linting": 0.381,
+          "module linting": 1.59e-06,
+          "overlappingInstancesLinter": 0.148,
+          "parsing": 1.13,
+          "process pre-definitions": 1.71,
+          "share common exprs": 0.04070000000000001,
+          "tactic execution": 0.608,
+          "tacticAnalysis": 0.809,
+          "type checking": 12.4,
+          "typeclass inference": 0.749
+        },
+        "claims": [
+          "Study"
+        ],
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "olean_B": 47700496,
+        "replay": {
+          "status": "ok",
+          "wall_s": 14.94101,
+          "peak_KiB": 1598328,
+          "cpu_s": 14.81923
+        }
+      }
+    ],
+    "producer": {
+      "generation_s": [
+        4.809851644,
+        4.670967557,
+        4.74135277
+      ],
+      "producer_peak_KiB": 1455792,
+      "status": "ok",
+      "save_s": [
+        0.012921442,
+        0.042046687,
+        0.032876501
+      ],
+      "allocated_B": [
+        4856470280,
+        4856470280,
+        4856470280
+      ],
+      "inputs": {
+        "B": "114f8435ee284ab990c7f928dac7b8e844f6c0190555951470830d29b7bee658",
+        "A": "e0b5452bd2ab998709617a30034fdb0ce8d5d735a228a3b733f3ec957b8b0d35",
+        "C": "2a80d0b7e4c82419270f041033a3dcc646cffcbb382afad2f43484bc1bc72900"
+      }
+    },
+    "decode": {
+      "endpoints": 25165824,
+      "stride": 24,
+      "block": 2048,
+      "inner_blocks": 1,
+      "prototypes": 1,
+      "rhs_bits": 49152,
+      "long_bits": 98280,
+      "block_products": 8192,
+      "inputs": {
+        "A": "e0b5452bd2ab998709617a30034fdb0ce8d5d735a228a3b733f3ec957b8b0d35",
+        "B": "114f8435ee284ab990c7f928dac7b8e844f6c0190555951470830d29b7bee658",
+        "C": "2a80d0b7e4c82419270f041033a3dcc646cffcbb382afad2f43484bc1bc72900"
+      },
+      "source": "3ad09342c850871d3e28ca595aeb9df443bbca843758bb2918588e4dcd4a3b1d"
+    }
+  }
+}

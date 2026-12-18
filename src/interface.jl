@@ -58,7 +58,10 @@ Without a directory, return one formalization. Force :packed, :kernel,
 block proof. For this backend, :residue computes natural channel residues,
 :fused uses signed words, and :zero_channel proves when a product vanishes.
 These three accept rows_per_check and balanced. Use backend=:adaptive for
-grid retries with an exact fallback. Every path retains the submitted C."""
+grid retries with an exact fallback. The single-file backend :envelope
+uses groups cyclic prototype columns and positive integer scales. Its
+defaults are groups=1, unit scales, bits=0 and fallback=true. Set
+fallback=false to report an ineligible cover. Every path retains C."""
 function product_proof(a,b,result;directory=nothing,backend=:auto,row_block=nothing,column_block=nothing,
                        partition=true,kw...)
     explicit=!isnothing(row_block) || !isnothing(column_block)
@@ -74,6 +77,7 @@ function product_proof(a,b,result;directory=nothing,backend=:auto,row_block=noth
         return write_panel_product(directory,a,b,result;row_block=rows,column_block=cols,
             backend=backend===:panels ? :auto : backend,kw...)
     end
+    isnothing(directory) && backend === :envelope && return envelope_product(a,b,result;kw...)
     isnothing(directory) && backend === :adaptive && return adaptive_product(a,b,result;kw...)
     isnothing(directory) && backend === :convolution && return inline_convolution(a,b,result;kw...)
     isnothing(directory) && return formalize(:mul,a,b;result,backend,kw...)

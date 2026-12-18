@@ -1,6 +1,7 @@
 """Collect the explicit-output study. The archived tables can also be checked offline."""
 
 import argparse
+import hashlib
 import json
 import platform
 import re
@@ -135,9 +136,41 @@ def collect(root):
     return data
 
 
+def source_match(record):
+    current = sources()
+    if record == current:
+        return True
+    # The published series predates the column-cover implementation. Keep its
+    # entire original manifest pinned when checking historical measurements.
+    rev = "e70c2a90704582f6a6b4efeccaf48bb64d5688bb"
+    if set(current) - set(record) != {
+        "Intval2Lean/Alphabet.lean",
+        "Intval2Lean/ColumnCover.lean",
+        "Intval2Lean/ColumnMargin.lean",
+        "Intval2Lean/ColumnDelta.lean",
+        "Intval2Lean/MomentProjection.lean",
+        "Intval2Lean/RowWords.lean",
+        "src/column_cover.jl",
+    } or set(record) - set(current):
+        return False
+    for path in (
+        "Intval2Lean.lean",
+        "Intval2Lean/HexWord.lean",
+        "src/Intval2Lean.jl",
+        "src/interface.jl",
+        "src/convolution_product.jl",
+        "src/convolution_words.jl",
+        "src/fused.jl",
+        "benchmark/kernel3/report.py",
+    ):
+        blob = subprocess.check_output(["git", "show", rev + ":" + path])
+        current[path] = hashlib.sha256(blob).hexdigest()
+    return all(current[k] == v for k, v in record.items())
+
+
 def validate(data):
     require(
-        data["baseline"] == BASE and data["sources"] == sources(),
+        data["baseline"] == BASE and source_match(data["sources"]),
         "baseline or source drift",
     )
     cases = data["cases"]

@@ -5,7 +5,19 @@ function balanced_hex(x)
     length(token) < 130 ? token : "(packed_nat% "*token*")"
 end
 
-function fused_rows(io,lit,left,right,out,channels,t,compact,arithmetic,rows_per_check)
+# Only the unsigned lower and width fields are stored. A mask expansion
+# in the Lean term restores the wider arithmetic stride before the check.
+function dense_fields(left,i,t,packed)
+    if isnothing(packed)
+        return convolution_source_words(left,i,t)
+    end
+    convolution_words(t.n,packed.bits,t.aLayout,big(0),packed.ones) do k
+        l,h = directed_indices(left,i,k)
+        l,h,(0,0,0,0)
+    end
+end
+
+function fused_rows(io,lit,left,right,out,channels,t,compact,arithmetic,rows_per_check; compact_rows=false)
     (;m,n,p,w,G,K) = t
     module_name = arithmetic === :zero_channel ? "ZeroChannel" : "Fused"
     mode = arithmetic === :zero_channel ? "" : string(" ",arithmetic === :residue)
@@ -24,16 +36,30 @@ set_option exponentiation.threshold $(max(256,w*K))
 private def testRow := $module_name.check (G:=$G) (k:=$K) (p:=$p) (s:=cfg) (u:=sourceCfg) aLayout cLayout radix bank$mode
 private def makeRow := $module_name.restore (G:=$G) (k:=$K) (p:=$p) (s:=cfg) (u:=sourceCfg) aLayout cLayout radix bank$mode (by decide +kernel)""")
     word(z) = isnothing(compact) ? lit(z) : "(spreadOutput "*lit(z)*")"
+    packed = compact_rows ? spread_parameters(n,4cld(t.aLayout.bits,4),w) : nothing
+    if !isnothing(packed)
+        println(io,"namespace InputFields")
+        emit_convolution_spread(io,lit,packed;source=true)
+        println(io,"end InputFields")
+    end
+    decodeA = isnothing(packed) ? "(fun x => x)" : "InputFields.spreadOutput"
+    decodeC = isnothing(compact) ? "(fun x => x)" : "spreadOutput"
+    prefix = compact_rows ? "row_words% $decodeA $decodeC " : ""
     names = String[]
     for (g,indices) in enumerate(Iterators.partition(1:m,min(m,rows_per_check)))
-        println(io,"private def entries$g : List Fused.Raw := [")
+        println(io,"private def entries$g : List Fused.Raw := $(prefix)[")
         for i in indices
-            a = convolution_source_words(left,i,t)
+            a = dense_fields(left,i,t,packed)
             rows = map(x->view(x,i,:),channels)
             c = isnothing(compact) ? convolution_output_words(out,i,rows,t) :
                 convolution_output_words(out,i,rows,t;stride=compact.bits,ones=compact.ones)
-            println(io,"  ((",lit(a.lo),", ",lit(a.width),"), (",word(c.lo),", ",
-                word(c.width),"))",i == last(indices) ? "" : ",")
+            if compact_rows
+                println(io,"  ",lean_hex(a.lo),", ",lean_hex(a.width),", ",lean_hex(c.lo),", ",
+                    lean_hex(c.width),i == last(indices) ? "" : ",")
+            else
+                println(io,"  ((",lit(a.lo),", ",lit(a.width),"), (",word(c.lo),", ",
+                    word(c.width),"))",i == last(indices) ? "" : ",")
+            end
         end
         println(io,"]")
         println(io,"private def rows$g : Rows $(length(indices)) (ConvolutionEnclosure.Row cfg cfg.a bank.blocks) :=",

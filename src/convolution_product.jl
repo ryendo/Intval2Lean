@@ -249,8 +249,9 @@ end
 function inline_convolution(A,B,C;name="ConvolutionProduct",bits::Int=14,
                             block_size::Int=gcd(size(A,2),8),arithmetic::Symbol=:kernel,
                             rows_per_check::Union{Nothing,Int}=nothing,
-                            balanced::Bool=arithmetic in (:residue,:fused,:zero_channel))
+                            compact_rows::Bool=false,balanced::Bool=arithmetic in (:residue,:fused,:zero_channel))
     fused = arithmetic in (:fused,:residue,:zero_channel)
+    compact_rows && !fused && throw(ArgumentError("compact_rows requires a fused checker"))
     balanced && !fused && throw(ArgumentError("balanced words require a fused checker"))
     if !isnothing(rows_per_check)
         fused || throw(ArgumentError("rows_per_check requires a fused checker"))
@@ -270,6 +271,7 @@ function inline_convolution(A,B,C;name="ConvolutionProduct",bits::Int=14,
     library = fused ? "Intval2Lean.Fused" : "Intval2Lean.ConvolutionKernel"
     arithmetic === :zero_channel && (library = "Intval2Lean.ZeroChannel")
     imports = [library,"Intval2Lean.DirectedGrid"]
+    compact_rows && push!(imports,"Intval2Lean.RowWords")
     balanced && push!(imports,"Intval2Lean.HexWord")
     lit = balanced ? balanced_hex : lean_hex
     packed_header(io,name,imports,max(m,n,p))
@@ -278,7 +280,7 @@ function inline_convolution(A,B,C;name="ConvolutionProduct",bits::Int=14,
     isnothing(compact) || emit_convolution_spread(io,lit,compact)
     if fused
         fused_rows(io,lit,left,right,out,channels,t,compact,arithmetic,
-                   something(rows_per_check,check_height(n)))
+                   something(rows_per_check,check_height(n));compact_rows)
     else
         natural && println(io,"def natModulus : ℕ := ((2:ℕ)^$(t.w))^$(p*K)")
         for g in 1:G

@@ -141,8 +141,12 @@ function compact_convolution_parameters(t,enabled)
     enabled || return nothing
     bits=4*cld(max(t.w,t.cLayout.bits),4)
     stride=t.w*t.K
-    (t.p<=1 || stride<2bits) && return nothing
-    count=nextpow(2,t.p)
+    spread_parameters(t.p,bits,stride)
+end
+
+function spread_parameters(len,bits,stride)
+    (len<=1 || stride<2bits) && return nothing
+    count=nextpow(2,len)
     numerator=(big(1)<<Base.checked_mul(stride,count))-1
     steps=Tuple{Int,BigInt}[]
     h=count÷2
@@ -152,13 +156,13 @@ function compact_convolution_parameters(t,enabled)
         push!(steps,((stride-bits)*h,runmask*div(numerator,period)))
         h÷=2
     end
-    ones=((big(1)<<Base.checked_mul(bits,t.p))-1)÷((big(1)<<bits)-1)
+    ones=((big(1)<<Base.checked_mul(bits,len))-1)÷((big(1)<<bits)-1)
     (;bits,ones,steps)
 end
 
 # The masks are shared by every row. The ordinary Lean arithmetic expression
 # remains part of each proof. Numbers in the source and .olean stay compact.
-function emit_convolution_spread(io,lit,compact)
+function emit_convolution_spread(io,lit,compact;source=false)
     println(io,"def compactWidth : ℕ := ",compact.bits)
     println(io,"def spreadSteps : List (ℕ × ℕ) := [")
     for (i,(shift,mask)) in enumerate(compact.steps)
@@ -166,5 +170,6 @@ function emit_convolution_spread(io,lit,compact)
     end
     println(io,"]")
     println(io,"def spreadOutput (x : ℕ) : ℕ := spreadSteps.foldl (fun y s => (y ||| (y <<< s.1)) &&& s.2) x")
+    source && return
     println(io,"def signedOutput (x : ℕ) : ℤ := (spreadOutput x : ℤ) - (radix.H : ℤ)*cfg.ones")
 end

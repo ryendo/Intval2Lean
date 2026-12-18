@@ -1,0 +1,1084 @@
+{
+  "baseline": "e70c2a90704582f6a6b4efeccaf48bb64d5688bb",
+  "cases": {
+    "direct-4": {
+      "bytes": 1098,
+      "source": "96f391d3ad8ab290601c0963777d6e3b69f4db5e149327c25d0705699ed14e85",
+      "runs": [
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "96f391d3ad8ab290601c0963777d6e3b69f4db5e149327c25d0705699ed14e85",
+          "source_B": 1098,
+          "build": {
+            "status": "ok",
+            "wall_s": 1.60789,
+            "peak_KiB": 1822512,
+            "cpu_s": 1.58897
+          },
+          "profile_s": {
+            ".olean serialization": 0.018600000000000002,
+            "attribute application": 5.9900000000000006e-05,
+            "blocked (unaccounted)": 0.318,
+            "compilation (IR)": 0.00039400000000000004,
+            "compilation (LCNF base)": 0.0132,
+            "compilation (LCNF impure)": 0.0032400000000000003,
+            "compilation (LCNF mono)": 0.00871,
+            "elaboration": 0.057600000000000005,
+            "fix level params": 5.86e-05,
+            "import": 1.02,
+            "initialization": 0.0207,
+            "instantiate metavars": 0.000185,
+            "interpretation": 0.139,
+            "let-to-have transformation": 5.04e-05,
+            "linting": 0.0025,
+            "module linting": 9.01e-07,
+            "overlappingInstancesLinter": 0.00145,
+            "parsing": 0.0013700000000000001,
+            "process pre-definitions": 0.013800000000000002,
+            "share common exprs": 0.000252,
+            "tactic execution": 0.00721,
+            "tacticAnalysis": 0.0128,
+            "type checking": 0.25,
+            "typeclass inference": 0.012400000000000001
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 208048,
+          "replay": {
+            "status": "ok",
+            "wall_s": 4.9887,
+            "peak_KiB": 1556160,
+            "cpu_s": 4.93564
+          }
+        },
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "96f391d3ad8ab290601c0963777d6e3b69f4db5e149327c25d0705699ed14e85",
+          "source_B": 1098,
+          "build": {
+            "status": "ok",
+            "wall_s": 1.73438,
+            "peak_KiB": 1802980,
+            "cpu_s": 1.71313
+          },
+          "profile_s": {
+            ".olean serialization": 0.022600000000000002,
+            "attribute application": 6.14e-05,
+            "blocked (unaccounted)": 0.448,
+            "compilation (IR)": 0.000414,
+            "compilation (LCNF base)": 0.0106,
+            "compilation (LCNF impure)": 0.00237,
+            "compilation (LCNF mono)": 0.0181,
+            "elaboration": 0.0731,
+            "fix level params": 5.52e-05,
+            "import": 0.968,
+            "initialization": 0.032200000000000006,
+            "instantiate metavars": 0.000241,
+            "interpretation": 0.146,
+            "let-to-have transformation": 4.84e-05,
+            "linting": 0.0027300000000000002,
+            "module linting": 1.29e-06,
+            "overlappingInstancesLinter": 0.00157,
+            "parsing": 0.0014399999999999999,
+            "process pre-definitions": 0.0149,
+            "share common exprs": 0.000362,
+            "tactic execution": 0.0053,
+            "tacticAnalysis": 0.0232,
+            "type checking": 0.386,
+            "typeclass inference": 0.032600000000000004
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 208048,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.58944,
+            "peak_KiB": 1556284,
+            "cpu_s": 6.3204
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          8.4456e-05,
+          3.4443e-05,
+          4.0285e-05
+        ],
+        "status": "ok",
+        "claim": "0dc9c2ea2aba8b8a13079f79e06b4c4a5ba1cb03c8461edb25eade2065c2d96f"
+      }
+    },
+    "delta-4": {
+      "bytes": 1384,
+      "source": "e479d99dc5511b91894599a0dd6488a9626e795b954c27ea58fa40d2c6981a81",
+      "runs": [
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "e479d99dc5511b91894599a0dd6488a9626e795b954c27ea58fa40d2c6981a81",
+          "source_B": 1384,
+          "build": {
+            "status": "ok",
+            "wall_s": 1.45471,
+            "peak_KiB": 1810004,
+            "cpu_s": 1.42218
+          },
+          "profile_s": {
+            ".olean serialization": 0.0184,
+            "attribute application": 7.46e-05,
+            "blocked (unaccounted)": 0.337,
+            "compilation (IR)": 0.00352,
+            "compilation (LCNF base)": 0.009810000000000001,
+            "compilation (LCNF impure)": 0.0025099999999999996,
+            "compilation (LCNF mono)": 0.0103,
+            "elaboration": 0.06870000000000001,
+            "fix level params": 6.840000000000001e-05,
+            "import": 0.878,
+            "initialization": 0.022600000000000002,
+            "instantiate metavars": 0.00020899999999999998,
+            "interpretation": 0.134,
+            "let-to-have transformation": 6.27e-05,
+            "linting": 0.00279,
+            "module linting": 7.81e-07,
+            "overlappingInstancesLinter": 0.0016200000000000001,
+            "parsing": 0.00196,
+            "process pre-definitions": 0.014400000000000001,
+            "share common exprs": 0.00041,
+            "tactic execution": 0.00879,
+            "tacticAnalysis": 0.0315,
+            "type checking": 0.234,
+            "typeclass inference": 0.028800000000000003
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 256768,
+          "replay": {
+            "status": "ok",
+            "wall_s": 4.85656,
+            "peak_KiB": 1539940,
+            "cpu_s": 4.8251
+          }
+        },
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "e479d99dc5511b91894599a0dd6488a9626e795b954c27ea58fa40d2c6981a81",
+          "source_B": 1384,
+          "build": {
+            "status": "ok",
+            "wall_s": 1.22386,
+            "peak_KiB": 1799164,
+            "cpu_s": 1.21188
+          },
+          "profile_s": {
+            ".olean serialization": 0.016399999999999998,
+            "attribute application": 5.49e-05,
+            "blocked (unaccounted)": 0.246,
+            "compilation (IR)": 0.00228,
+            "compilation (LCNF base)": 0.005,
+            "compilation (LCNF impure)": 0.00638,
+            "compilation (LCNF mono)": 0.00954,
+            "elaboration": 0.0526,
+            "fix level params": 5.97e-05,
+            "import": 0.747,
+            "initialization": 0.0216,
+            "instantiate metavars": 0.00011600000000000001,
+            "interpretation": 0.131,
+            "let-to-have transformation": 5.54e-05,
+            "linting": 0.0021000000000000003,
+            "module linting": 9.210000000000001e-07,
+            "overlappingInstancesLinter": 0.00415,
+            "parsing": 0.00177,
+            "process pre-definitions": 0.020399999999999998,
+            "share common exprs": 0.00031800000000000003,
+            "tactic execution": 0.00528,
+            "tacticAnalysis": 0.005889999999999999,
+            "type checking": 0.188,
+            "typeclass inference": 0.023100000000000002
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 256768,
+          "replay": {
+            "status": "ok",
+            "wall_s": 5.87925,
+            "peak_KiB": 1535748,
+            "cpu_s": 5.14604
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          5.2457e-05,
+          3.1248e-05,
+          4.1657e-05
+        ],
+        "status": "ok",
+        "claim": "0dc9c2ea2aba8b8a13079f79e06b4c4a5ba1cb03c8461edb25eade2065c2d96f"
+      }
+    },
+    "adaptive-4": {
+      "bytes": 3383,
+      "source": "88c8d9ffe77f8cc7b393905bbccc9d24cf8719448d07c5eaca7343f660a3cbf3",
+      "runs": [
+        {
+          "cpu": [
+            3
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "88c8d9ffe77f8cc7b393905bbccc9d24cf8719448d07c5eaca7343f660a3cbf3",
+          "source_B": 3383,
+          "build": {
+            "status": "ok",
+            "wall_s": 2.30376,
+            "peak_KiB": 1810720,
+            "cpu_s": 2.27362
+          },
+          "profile_s": {
+            ".olean serialization": 0.0525,
+            "attribute application": 0.000335,
+            "blocked (unaccounted)": 0.0177,
+            "compilation (IR)": 0.000941,
+            "compilation (LCNF base)": 0.0134,
+            "compilation (LCNF impure)": 0.00372,
+            "compilation (LCNF mono)": 0.00715,
+            "elaboration": 0.14100000000000001,
+            "fix level params": 0.000184,
+            "import": 1.6,
+            "initialization": 0.038700000000000005,
+            "instantiate metavars": 0.000316,
+            "interpretation": 0.306,
+            "let-to-have transformation": 0.000164,
+            "linting": 0.0272,
+            "module linting": 1.37e-06,
+            "overlappingInstancesLinter": 0.0063,
+            "parsing": 0.00891,
+            "process pre-definitions": 0.0546,
+            "share common exprs": 0.0006929999999999999,
+            "tactic execution": 0.0293,
+            "tacticAnalysis": 0.0309,
+            "type checking": 0.0548,
+            "typeclass inference": 0.0232
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 166256,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.20024,
+            "peak_KiB": 1548732,
+            "cpu_s": 6.13089
+          }
+        },
+        {
+          "cpu": [
+            3
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "88c8d9ffe77f8cc7b393905bbccc9d24cf8719448d07c5eaca7343f660a3cbf3",
+          "source_B": 3383,
+          "build": {
+            "status": "ok",
+            "wall_s": 1.96329,
+            "peak_KiB": 1788724,
+            "cpu_s": 1.93441
+          },
+          "profile_s": {
+            ".olean serialization": 0.032100000000000004,
+            "attribute application": 0.000263,
+            "blocked (unaccounted)": 0.0154,
+            "compilation (IR)": 0.0009130000000000001,
+            "compilation (LCNF base)": 0.00862,
+            "compilation (LCNF impure)": 0.00367,
+            "compilation (LCNF mono)": 0.00683,
+            "elaboration": 0.116,
+            "fix level params": 0.00017,
+            "import": 1.31,
+            "initialization": 0.0304,
+            "instantiate metavars": 0.000289,
+            "interpretation": 0.27,
+            "let-to-have transformation": 0.000152,
+            "linting": 0.00842,
+            "module linting": 1.65e-06,
+            "overlappingInstancesLinter": 0.0056500000000000005,
+            "parsing": 0.00791,
+            "process pre-definitions": 0.036000000000000004,
+            "share common exprs": 0.0007430000000000001,
+            "tactic execution": 0.0287,
+            "tacticAnalysis": 0.020300000000000002,
+            "type checking": 0.0732,
+            "typeclass inference": 0.020300000000000002
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 166256,
+          "replay": {
+            "status": "ok",
+            "wall_s": 5.6724,
+            "peak_KiB": 1542760,
+            "cpu_s": 5.42266
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          0.000983453,
+          0.000639369,
+          0.000745044
+        ],
+        "status": "ok",
+        "claim": "0dc9c2ea2aba8b8a13079f79e06b4c4a5ba1cb03c8461edb25eade2065c2d96f"
+      }
+    },
+    "direct-8": {
+      "bytes": 2788,
+      "source": "e54783ce4fc1f4b532635e8febe50302acffaa7aeb2c1ddc56c335f8b2b5668b",
+      "runs": [
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "e54783ce4fc1f4b532635e8febe50302acffaa7aeb2c1ddc56c335f8b2b5668b",
+          "source_B": 2788,
+          "build": {
+            "status": "ok",
+            "wall_s": 2.93937,
+            "peak_KiB": 2067992,
+            "cpu_s": 2.92269
+          },
+          "profile_s": {
+            ".olean serialization": 0.0216,
+            "attribute application": 4.52e-05,
+            "blocked (unaccounted)": 1.87,
+            "compilation (IR)": 0.000725,
+            "compilation (LCNF base)": 0.0264,
+            "compilation (LCNF impure)": 0.00438,
+            "compilation (LCNF mono)": 0.0131,
+            "elaboration": 0.11,
+            "fix level params": 7.21e-05,
+            "import": 0.88,
+            "initialization": 0.0214,
+            "instantiate metavars": 0.0005729999999999999,
+            "interpretation": 0.164,
+            "let-to-have transformation": 6.09e-05,
+            "linting": 0.00423,
+            "module linting": 7.81e-07,
+            "overlappingInstancesLinter": 0.00861,
+            "parsing": 0.00549,
+            "process pre-definitions": 0.011300000000000001,
+            "share common exprs": 0.000505,
+            "tactic execution": 0.00316,
+            "tacticAnalysis": 0.0209,
+            "type checking": 1.64,
+            "typeclass inference": 0.0316
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 523528,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.11593,
+            "peak_KiB": 1791644,
+            "cpu_s": 6.06977
+          }
+        },
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "e54783ce4fc1f4b532635e8febe50302acffaa7aeb2c1ddc56c335f8b2b5668b",
+          "source_B": 2788,
+          "build": {
+            "status": "ok",
+            "wall_s": 3.63357,
+            "peak_KiB": 2076116,
+            "cpu_s": 3.59108
+          },
+          "profile_s": {
+            ".olean serialization": 0.0246,
+            "attribute application": 5.59e-05,
+            "blocked (unaccounted)": 2.55,
+            "compilation (IR)": 0.00396,
+            "compilation (LCNF base)": 0.0254,
+            "compilation (LCNF impure)": 0.0047599999999999995,
+            "compilation (LCNF mono)": 0.0162,
+            "elaboration": 0.127,
+            "fix level params": 6.79e-05,
+            "import": 0.869,
+            "initialization": 0.0211,
+            "instantiate metavars": 0.0006410000000000001,
+            "interpretation": 0.156,
+            "let-to-have transformation": 6.36e-05,
+            "linting": 0.0106,
+            "module linting": 1.26e-06,
+            "overlappingInstancesLinter": 0.0020099999999999996,
+            "parsing": 0.0022500000000000003,
+            "process pre-definitions": 0.0154,
+            "share common exprs": 0.0005470000000000001,
+            "tactic execution": 0.00461,
+            "tacticAnalysis": 0.027899999999999998,
+            "type checking": 2.31,
+            "typeclass inference": 0.0528
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 523528,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.07058,
+            "peak_KiB": 1791776,
+            "cpu_s": 6.01895
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          9.227e-05,
+          8.2723e-05,
+          8.6159e-05
+        ],
+        "status": "ok",
+        "claim": "d9225878ce510057a21fe331b0b5c3a003fec584645172fb837f07700a019217"
+      }
+    },
+    "delta-8": {
+      "bytes": 3098,
+      "source": "d3531a9f0bc5e0b98a6831278999ab7aa1d36e1840d894cfab6e58d207adc3d3",
+      "runs": [
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "d3531a9f0bc5e0b98a6831278999ab7aa1d36e1840d894cfab6e58d207adc3d3",
+          "source_B": 3098,
+          "build": {
+            "status": "ok",
+            "wall_s": 2.56316,
+            "peak_KiB": 1941720,
+            "cpu_s": 2.54684
+          },
+          "profile_s": {
+            ".olean serialization": 0.024399999999999998,
+            "attribute application": 7.25e-05,
+            "blocked (unaccounted)": 1.68,
+            "compilation (IR)": 0.000902,
+            "compilation (LCNF base)": 0.0264,
+            "compilation (LCNF impure)": 0.00895,
+            "compilation (LCNF mono)": 0.0221,
+            "elaboration": 0.14200000000000002,
+            "fix level params": 8.32e-05,
+            "import": 0.837,
+            "initialization": 0.020100000000000003,
+            "instantiate metavars": 0.000679,
+            "interpretation": 0.168,
+            "let-to-have transformation": 8.09e-05,
+            "linting": 0.0051600000000000005,
+            "module linting": 9.02e-07,
+            "overlappingInstancesLinter": 0.00523,
+            "parsing": 0.0032500000000000003,
+            "process pre-definitions": 0.0264,
+            "share common exprs": 0.000608,
+            "tactic execution": 0.0077800000000000005,
+            "tacticAnalysis": 0.0282,
+            "type checking": 1.28,
+            "typeclass inference": 0.062200000000000005
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 595768,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.23031,
+            "peak_KiB": 1627840,
+            "cpu_s": 6.18441
+          }
+        },
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "d3531a9f0bc5e0b98a6831278999ab7aa1d36e1840d894cfab6e58d207adc3d3",
+          "source_B": 3098,
+          "build": {
+            "status": "ok",
+            "wall_s": 3.10309,
+            "peak_KiB": 1914664,
+            "cpu_s": 3.03597
+          },
+          "profile_s": {
+            ".olean serialization": 0.0302,
+            "attribute application": 7.36e-05,
+            "blocked (unaccounted)": 2.14,
+            "compilation (IR)": 0.0058200000000000005,
+            "compilation (LCNF base)": 0.0334,
+            "compilation (LCNF impure)": 0.0114,
+            "compilation (LCNF mono)": 0.0169,
+            "elaboration": 0.14200000000000002,
+            "fix level params": 8.66e-05,
+            "import": 0.928,
+            "initialization": 0.022,
+            "instantiate metavars": 0.0006540000000000001,
+            "interpretation": 0.195,
+            "let-to-have transformation": 8.41e-05,
+            "linting": 0.0054800000000000005,
+            "module linting": 8.620000000000001e-07,
+            "overlappingInstancesLinter": 0.0086,
+            "parsing": 0.00321,
+            "process pre-definitions": 0.0158,
+            "share common exprs": 0.000628,
+            "tactic execution": 0.004860000000000001,
+            "tacticAnalysis": 0.0388,
+            "type checking": 1.65,
+            "typeclass inference": 0.0655
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 595768,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.13357,
+            "peak_KiB": 1619436,
+            "cpu_s": 6.09096
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          9.0377e-05,
+          8.8944e-05,
+          8.9164e-05
+        ],
+        "status": "ok",
+        "claim": "d9225878ce510057a21fe331b0b5c3a003fec584645172fb837f07700a019217"
+      }
+    },
+    "adaptive-8": {
+      "bytes": 6181,
+      "source": "003a07e08ef1c2f9cebb897013c9fbd76b8b72eb3ba8d6cdf38f7b3eae327b40",
+      "runs": [
+        {
+          "cpu": [
+            3
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "003a07e08ef1c2f9cebb897013c9fbd76b8b72eb3ba8d6cdf38f7b3eae327b40",
+          "source_B": 6181,
+          "build": {
+            "status": "ok",
+            "wall_s": 2.1829,
+            "peak_KiB": 1794696,
+            "cpu_s": 2.12928
+          },
+          "profile_s": {
+            ".olean serialization": 0.0428,
+            "attribute application": 0.000491,
+            "blocked (unaccounted)": 0.022600000000000002,
+            "compilation (IR)": 0.00157,
+            "compilation (LCNF base)": 0.0258,
+            "compilation (LCNF impure)": 0.00653,
+            "compilation (LCNF mono)": 0.0147,
+            "elaboration": 0.194,
+            "fix level params": 0.000288,
+            "import": 1.25,
+            "initialization": 0.0353,
+            "instantiate metavars": 0.000484,
+            "interpretation": 0.367,
+            "let-to-have transformation": 0.000224,
+            "linting": 0.0131,
+            "module linting": 1.22e-06,
+            "overlappingInstancesLinter": 0.00864,
+            "parsing": 0.013800000000000002,
+            "process pre-definitions": 0.06670000000000001,
+            "share common exprs": 0.00148,
+            "tactic execution": 0.0684,
+            "tacticAnalysis": 0.0264,
+            "type checking": 0.2,
+            "typeclass inference": 0.0425
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 261960,
+          "replay": {
+            "status": "ok",
+            "wall_s": 5.52091,
+            "peak_KiB": 1547792,
+            "cpu_s": 5.47244
+          }
+        },
+        {
+          "cpu": [
+            3
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "003a07e08ef1c2f9cebb897013c9fbd76b8b72eb3ba8d6cdf38f7b3eae327b40",
+          "source_B": 6181,
+          "build": {
+            "status": "ok",
+            "wall_s": 1.83855,
+            "peak_KiB": 1824816,
+            "cpu_s": 1.82498
+          },
+          "profile_s": {
+            ".olean serialization": 0.0325,
+            "attribute application": 0.00039700000000000005,
+            "blocked (unaccounted)": 0.014,
+            "compilation (IR)": 0.0014,
+            "compilation (LCNF base)": 0.0128,
+            "compilation (LCNF impure)": 0.0058200000000000005,
+            "compilation (LCNF mono)": 0.0109,
+            "elaboration": 0.163,
+            "fix level params": 0.000262,
+            "import": 1.12,
+            "initialization": 0.0235,
+            "instantiate metavars": 0.000386,
+            "interpretation": 0.241,
+            "let-to-have transformation": 0.000221,
+            "linting": 0.0132,
+            "module linting": 2.31e-06,
+            "overlappingInstancesLinter": 0.0074,
+            "parsing": 0.0117,
+            "process pre-definitions": 0.0767,
+            "share common exprs": 0.000978,
+            "tactic execution": 0.0212,
+            "tacticAnalysis": 0.044700000000000004,
+            "type checking": 0.13,
+            "typeclass inference": 0.0218
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 261960,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.77183,
+            "peak_KiB": 1547320,
+            "cpu_s": 6.69672
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          0.001053192,
+          0.001104286,
+          0.001387769
+        ],
+        "status": "ok",
+        "claim": "d9225878ce510057a21fe331b0b5c3a003fec584645172fb837f07700a019217"
+      }
+    },
+    "direct-16": {
+      "bytes": 9575,
+      "source": "d77b9c754cd37fd2b43811c5431ffdca5a45797dfa50fb1a9b0856ab2bf559cc",
+      "runs": [
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "d77b9c754cd37fd2b43811c5431ffdca5a45797dfa50fb1a9b0856ab2bf559cc",
+          "source_B": 9575,
+          "build": {
+            "status": "rss",
+            "wall_s": 14.31808,
+            "peak_KiB": 3380536,
+            "cpu_s": 14.07613
+          }
+        },
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "d77b9c754cd37fd2b43811c5431ffdca5a45797dfa50fb1a9b0856ab2bf559cc",
+          "source_B": 9575,
+          "build": {
+            "status": "rss",
+            "wall_s": 17.3391,
+            "peak_KiB": 3380736,
+            "cpu_s": 17.17197
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          0.000413733,
+          0.000411178,
+          0.000422138
+        ],
+        "status": "ok",
+        "claim": "175355361ac61612571f16e57f8b7369acf5c4e9a600f1e199e134627ced6576"
+      }
+    },
+    "delta-16": {
+      "bytes": 9945,
+      "source": "8e03a0768a18ca2b99474d60553edd1d7d099f8e77944ab6bd740e21e9ebecdf",
+      "runs": [
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "8e03a0768a18ca2b99474d60553edd1d7d099f8e77944ab6bd740e21e9ebecdf",
+          "source_B": 9945,
+          "build": {
+            "status": "ok",
+            "wall_s": 10.7841,
+            "peak_KiB": 2431224,
+            "cpu_s": 10.71144
+          },
+          "profile_s": {
+            ".olean serialization": 0.064,
+            "attribute application": 7.489999999999999e-05,
+            "blocked (unaccounted)": 11.5,
+            "compilation (IR)": 0.00635,
+            "compilation (LCNF base)": 0.0839,
+            "compilation (LCNF impure)": 0.0222,
+            "compilation (LCNF mono)": 0.0574,
+            "elaboration": 0.48,
+            "fix level params": 0.00014299999999999998,
+            "import": 0.894,
+            "initialization": 0.03,
+            "instantiate metavars": 0.00932,
+            "interpretation": 0.327,
+            "let-to-have transformation": 0.000135,
+            "linting": 0.0365,
+            "module linting": 2.3900000000000004e-06,
+            "overlappingInstancesLinter": 0.00722,
+            "parsing": 0.0129,
+            "process pre-definitions": 0.022,
+            "share common exprs": 0.00259,
+            "tactic execution": 0.0048,
+            "tacticAnalysis": 0.0991,
+            "type checking": 8.8,
+            "typeclass inference": 0.184
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 1488864,
+          "replay": {
+            "status": "ok",
+            "wall_s": 17.3569,
+            "peak_KiB": 2014248,
+            "cpu_s": 17.1366
+          }
+        },
+        {
+          "cpu": [
+            1
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "8e03a0768a18ca2b99474d60553edd1d7d099f8e77944ab6bd740e21e9ebecdf",
+          "source_B": 9945,
+          "build": {
+            "status": "ok",
+            "wall_s": 13.52506,
+            "peak_KiB": 2433852,
+            "cpu_s": 13.34656
+          },
+          "profile_s": {
+            ".olean serialization": 0.0569,
+            "attribute application": 0.00011300000000000001,
+            "blocked (unaccounted)": 14.5,
+            "compilation (IR)": 0.0039900000000000005,
+            "compilation (LCNF base)": 0.117,
+            "compilation (LCNF impure)": 0.0432,
+            "compilation (LCNF mono)": 0.123,
+            "elaboration": 0.6960000000000001,
+            "fix level params": 0.000178,
+            "import": 1.21,
+            "initialization": 0.0258,
+            "instantiate metavars": 0.0054800000000000005,
+            "interpretation": 0.447,
+            "let-to-have transformation": 0.000221,
+            "linting": 0.033,
+            "module linting": 1.68e-06,
+            "overlappingInstancesLinter": 0.0143,
+            "parsing": 0.0149,
+            "process pre-definitions": 0.0277,
+            "share common exprs": 0.00428,
+            "tactic execution": 0.0112,
+            "tacticAnalysis": 0.115,
+            "type checking": 10.8,
+            "typeclass inference": 0.269
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 1488864,
+          "replay": {
+            "status": "ok",
+            "wall_s": 15.39842,
+            "peak_KiB": 2017012,
+            "cpu_s": 15.27741
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          0.000437637,
+          0.000421908,
+          0.000435743
+        ],
+        "status": "ok",
+        "claim": "175355361ac61612571f16e57f8b7369acf5c4e9a600f1e199e134627ced6576"
+      }
+    },
+    "adaptive-16": {
+      "bytes": 13484,
+      "source": "93573c2e92d2575512d92c31516da52182e1dfa7e9ac19220842ae8c62515784",
+      "runs": [
+        {
+          "cpu": [
+            3
+          ],
+          "trial": 1,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "93573c2e92d2575512d92c31516da52182e1dfa7e9ac19220842ae8c62515784",
+          "source_B": 13484,
+          "build": {
+            "status": "ok",
+            "wall_s": 2.73044,
+            "peak_KiB": 1805128,
+            "cpu_s": 2.68823
+          },
+          "profile_s": {
+            ".olean serialization": 0.061700000000000005,
+            "attribute application": 0.000799,
+            "blocked (unaccounted)": 0.0119,
+            "compilation (IR)": 0.00292,
+            "compilation (LCNF base)": 0.0251,
+            "compilation (LCNF impure)": 0.0156,
+            "compilation (LCNF mono)": 0.0235,
+            "elaboration": 0.294,
+            "fix level params": 0.000583,
+            "import": 1.2,
+            "initialization": 0.028,
+            "instantiate metavars": 0.0007650000000000001,
+            "interpretation": 0.418,
+            "let-to-have transformation": 0.00039900000000000005,
+            "linting": 0.0246,
+            "module linting": 1.82e-06,
+            "overlappingInstancesLinter": 0.0223,
+            "parsing": 0.023899999999999998,
+            "process pre-definitions": 0.127,
+            "share common exprs": 0.00193,
+            "tactic execution": 0.0701,
+            "tacticAnalysis": 0.0425,
+            "type checking": 0.536,
+            "typeclass inference": 0.0776
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 411136,
+          "replay": {
+            "status": "ok",
+            "wall_s": 5.62902,
+            "peak_KiB": 1551464,
+            "cpu_s": 5.56429
+          }
+        },
+        {
+          "cpu": [
+            3
+          ],
+          "trial": 2,
+          "seconds": 28,
+          "MiB": 3300,
+          "source": "93573c2e92d2575512d92c31516da52182e1dfa7e9ac19220842ae8c62515784",
+          "source_B": 13484,
+          "build": {
+            "status": "ok",
+            "wall_s": 2.93719,
+            "peak_KiB": 1803736,
+            "cpu_s": 2.88879
+          },
+          "profile_s": {
+            ".olean serialization": 0.0461,
+            "attribute application": 0.000963,
+            "blocked (unaccounted)": 0.0134,
+            "compilation (IR)": 0.0032400000000000003,
+            "compilation (LCNF base)": 0.0294,
+            "compilation (LCNF impure)": 0.0213,
+            "compilation (LCNF mono)": 0.028,
+            "elaboration": 0.34800000000000003,
+            "fix level params": 0.000531,
+            "import": 1.15,
+            "initialization": 0.026000000000000002,
+            "instantiate metavars": 0.000999,
+            "interpretation": 0.47900000000000004,
+            "let-to-have transformation": 0.000449,
+            "linting": 0.03,
+            "module linting": 1.4499999999999999e-06,
+            "overlappingInstancesLinter": 0.016,
+            "parsing": 0.026600000000000002,
+            "process pre-definitions": 0.164,
+            "share common exprs": 0.0022400000000000002,
+            "tactic execution": 0.101,
+            "tacticAnalysis": 0.06509999999999999,
+            "type checking": 0.68,
+            "typeclass inference": 0.095
+          },
+          "claims": [
+            "Study"
+          ],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "olean_B": 411136,
+          "replay": {
+            "status": "ok",
+            "wall_s": 6.61671,
+            "peak_KiB": 1548152,
+            "cpu_s": 6.54927
+          }
+        }
+      ],
+      "producer": {
+        "generation_s": [
+          0.004908681,
+          0.004840235,
+          0.003539617
+        ],
+        "status": "ok",
+        "claim": "175355361ac61612571f16e57f8b7369acf5c4e9a600f1e199e134627ced6576"
+      }
+    }
+  }
+}

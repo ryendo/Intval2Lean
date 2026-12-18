@@ -25,6 +25,15 @@ jobs:
       - run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
       - name: Check the standard-library installation
         run: julia --project=. -e 'using Intval2Lean; @assert isnothing(Base.find_package("IntervalArithmetic"))'
+      - name: Audit exact product reductions and check published trials
+        run: |
+          lake env lean -DwarningAsError=true benchmark/kernel4/Audit.lean
+          lake env lean -DwarningAsError=true benchmark/kernel4/AlphabetExample.lean
+          for module in Alphabet ColumnCover ColumnDelta ColumnMargin MomentProjection RowWords HexWord; do
+            lake env leanchecker "Intval2Lean.$module"
+          done
+          python3 benchmark/kernel4/test_report.py
+          python3 benchmark/kernel4/delta.py
       - run: julia --project=. test/runtests.jl
       - name: Check the optional IntervalArithmetic extension
         run: |
