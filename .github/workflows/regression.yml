@@ -29,7 +29,11 @@ jobs:
         run: |
           lake env lean -DwarningAsError=true benchmark/kernel4/Audit.lean
           lake env lean -DwarningAsError=true benchmark/kernel4/AlphabetExample.lean
-          for module in Alphabet ColumnCover ColumnDelta ColumnMargin MomentProjection RowWords HexWord; do
+          lake env lean -DwarningAsError=true benchmark/sign_product/Example.lean
+          lake env lean -DwarningAsError=true benchmark/sign_product/Polarization.lean
+          python3 benchmark/sign_product/test_reduction.py
+          python3 benchmark/sign_product/trials.py
+          for module in SignProduct SignSquare SignTranscript Alphabet ColumnCover ColumnDelta ColumnMargin MomentProjection RowWords HexWord; do
             lake env leanchecker "Intval2Lean.$module"
           done
           python3 benchmark/kernel4/test_report.py

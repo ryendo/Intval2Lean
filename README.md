@@ -672,6 +672,10 @@ At order 4,096 the cover alone checked 16,777,216 submitted intervals in 116.52 
 
 [Proof, input binding and reproduction](docs/column-covers.md) · [Results and ranges](benchmark/results/kernel4/tables.md) · [Raw measurements](benchmark/results/kernel4/study.json) · [Exact reductions and research limits](docs/verification-landscape.md)
 
+### Research on unrestricted integer products
+
+The [sign-matrix experiment](docs/sign-products.md) reduces general bounded integer verification to checking whether a dense matrix of signs squares to zero. Lean checks [the reconstruction identities](Intval2Lean/SignProduct.lean) and [the square-zero transformation](Intval2Lean/SignSquare.lean). The certificate size analysis is a mathematical argument. The prototype checked all 6,561 pairs of two-by-two ternary matrices and rejected a one-unit output error for each. The [timed Python reference](benchmark/results/sign_product/trials.json) still uses a cubic final check up to logarithmic factors. The general near-quadratic verifier remains open here.
+
 ### Earlier comparisons
 
 The following methods target the same theorem for identical order-8 matrices and 64 output intervals. Each output is a scalar interval inner product. The `norm_num` build exceeded the 60-second limit.

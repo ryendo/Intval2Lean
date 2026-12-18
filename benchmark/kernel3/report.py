@@ -150,6 +150,9 @@ def source_match(record):
         "Intval2Lean/ColumnDelta.lean",
         "Intval2Lean/MomentProjection.lean",
         "Intval2Lean/RowWords.lean",
+        "Intval2Lean/SignProduct.lean",
+        "Intval2Lean/SignSquare.lean",
+        "Intval2Lean/SignTranscript.lean",
         "src/column_cover.jl",
     } or set(record) - set(current):
         return False
