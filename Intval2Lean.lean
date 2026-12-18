@@ -53,3 +53,4 @@ import Intval2Lean.ColumnMargin
 import Intval2Lean.ColumnDelta
 import Intval2Lean.SignTranscript
 import Intval2Lean.SignSquare
+import Intval2Lean.Structured

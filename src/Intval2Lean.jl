@@ -16,6 +16,7 @@ export sum_proof, difference_proof, product_proof, quotient_proof, eigen_proof, 
 export Formalization, formalize, write_lean, verify, Bounds, ProofWitnessUnavailable, UniformMatrix, TiledMatrix, ResidualCertificate
 
 export indexed_eigen_proof, multiplicity_proof
+export graph_least_squares_proof, graph_witness
 export pd_proof, psd_proof, condition_proof, scale_proof, operations, inverse_proof, solve_proof, transpose_proof, dot_proof, matvec_proof, outer_proof
 export ComplexBox, complex_proof
 export integral_proof, root_proof, expression_proof, polynomial_proof, derivative_proof, gradient_proof, jacobian_proof
@@ -78,6 +79,7 @@ include("interface.jl")
 include("palette.jl")
 include("global_spectrum.jl")
 include("entrywise.jl")
+include("graph.jl")
 include("reductions.jl")
 include("geometry.jl")
 include("positivity.jl")

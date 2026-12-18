@@ -211,7 +211,7 @@ For MATLAB/INTLAB, the writer obtains the infimum and supremum of each real `int
 
 Run `julia --project=. bin/intval2lean.jl operations` for the registry. Use `A`, optionally `B`, and `result` for positional numeric operands. `format="vector"` takes `values`, `"interval"` takes `value`, `"boolean"` takes a Boolean `value`, `"complex"` takes `real` and `imag`, and `"empty"` represents an empty intersection. For matrix layouts and their semantics, see the [guide to large matrices](guide.md#large-matrices). For functions of named variables, supply `formula` and a `domain` table with parallel `variables` and `bounds` arrays. A Jacobian takes a list of `formulas`. Root certificates take a formula and the bracket in `result`. Integration takes its domain in `A`. The operation-specific options include `index`, `p` (1, 2, or the string `"Inf"`), `power`, `depth`, `method`, `variable`, `wrt`, `partitions`, `direction`, `normA`, and `normInv`.
 
-[Norm claim](../examples/norm.toml) · [Derivative claim](../examples/derivative.toml) · [Julia examples](../examples/basics.jl)
+[Norm claim](../examples/norm.toml) · [Derivative claim](../examples/derivative.toml) · [Julia examples](../examples/basics.jl) · [Structured solvers](structured.md)
 
 ## Coverage
 
