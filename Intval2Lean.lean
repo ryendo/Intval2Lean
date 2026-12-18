@@ -1,3 +1,6 @@
+import Intval2Lean.ZeroChannel
+import Intval2Lean.HexWord
+import Intval2Lean.Fused
 import Intval2Lean.ConvolutionKernel
 import Intval2Lean.PackedKernel
 import Intval2Lean.AlternatingPath

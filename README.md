@@ -630,6 +630,32 @@ $$
 XY\in C.
 $$
 
+### Explicit output intervals with the fused convolution checker
+
+We rebuilt the automatic certificates produced by [the starting revision](https://github.com/ryendo/Intval2Lean/commit/fa48dedc95b931010f06307a9d3058742c3de8ba) and by the new generator on **identical binary64 endpoints for all three matrices**. Each result quantifies over both real input families. Every one of the $n^2$ submitted output intervals is checked.
+
+| Order | Type checking, old → new | Fresh build, old → new | Separate `leanchecker`, old → new |
+|---:|---:|---:|---:|
+| 32 | 2.27 → 0.311 s | 5.11 → 2.27 s | 7.51 → 5.60 s |
+| 64 | 9.37 → 0.658 s | 14.17 → 2.83 s | 14.93 → 6.00 s |
+| 128 | 3.81 → 1.55 s | 25.04 → 4.44 s | 8.93 → 6.48 s |
+
+Medians of three alternating runs per method on one logical CPU, Lean 4.33.1 with prebuilt imports. Type checking is Lean’s profiler counter. Build and replay include process startup. At order 128 the source shrank from 4,577,504 to 2,267,154 bytes. Median peak RSS fell from 2,009 to 1,871 MiB during build and rose from 1,533 to 1,606 MiB during replay. Orders 8 and 16 produced byte-identical sources.
+
+Under a shared 90 s limit per stage, the previous automatic builds timed out twice at 256, 512 and 1,024. The new builds and replays completed twice at 256 and 512. Both new builds timed out at 1,024. A separate series with a 540 s limit gave these medians over three successful runs.
+
+| Order | Submitted intervals | Type checking | Fresh build | Replay | Peak MiB, build / replay |
+|---:|---:|---:|---:|---:|---:|
+| 256 | 65,536 | 4.27 s | 9.47 s | 8.38 s | 1,970 / 1,653 |
+| 512 | 262,144 | 17.0 s | 30.68 s | 20.78 s | 2,370 / 1,954 |
+| 1,024 | 1,048,576 | 110 s | 161.75 s | 106.91 s | 3,465 / 2,538 |
+
+For a single file, use `product_proof(A,B,C)` for automatic selection or `product_proof(A,B,C; backend=:adaptive)` for grid retries with exact fallback. The kernel derives the convolution products from the input words and checks both bounds on each row. Exact rational corrections restore the original endpoints. IntervalArithmetic.jl was used to supply these benchmark outputs and remains optional.
+
+[Proof and reproduction](docs/fused-products.md) · [Measurements and ranges](benchmark/results/kernel3/tables.md) · [Raw trials](benchmark/results/kernel3/study.json)
+
+### Earlier comparisons
+
 The following methods target the same theorem for identical order-8 matrices and 64 output intervals. Each output is a scalar interval inner product. The `norm_num` build exceeded the 60-second limit.
 
 | Method | Scalar witnesses | Source | Build | Replay |
@@ -642,9 +668,9 @@ The following methods target the same theorem for identical order-8 matrices and
 
 The termwise proof stores $8^3=512$ interval witnesses. The packed proof checks each row as an integer identity or inequality. Its median build took **2.23 s** versus **30.95 s** for the termwise proof (13.88×). Startup and imports account for much of the time on small examples.
 
-#### Explicit numerical outputs at larger orders
+#### Earlier explicit-output study at `fa48ded`
 
-Here $C$ is the matrix returned by IntervalArithmetic.jl's matrix multiplication. For each order, both methods use identical $A,B,C$ endpoint files. Lean checks **all** $n^2$ submitted intervals. The baseline is the signed checker explained above. The automatic path uses lower endpoints and widths at orders 32 and 64, and an eight-term convolution with exact endpoint corrections at order 128.
+Here $C$ is the matrix returned by IntervalArithmetic.jl's matrix multiplication. For each order, both methods use identical $A,B,C$ endpoint files. Lean checks **all** $n^2$ submitted intervals. The baseline is the signed checker explained above. The automatic path at that revision used lower endpoints and widths at orders 32 and 64, and an eight-term convolution with exact endpoint corrections at order 128.
 
 | Order | Signed source | Auto source | Signed build | Auto build | Signed replay | Auto replay |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -678,7 +704,7 @@ These certificates describe the enclosure for every entry by a shared formula. T
 
 ## Scope and verification
 
-Intval2Lean also supports the following interval, linear-algebra, spectral, and calculus certificates.
+The table below records the earlier scope benchmarks at `fa48ded`. The [current dense product measurements](#explicit-output-intervals-with-the-fused-convolution-checker) appear above.
 
 | Capability                                                   | Lean certifies                                               | Representative benchmark                                     |                    Build |
 | ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ | -----------------------: |

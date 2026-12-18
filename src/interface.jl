@@ -55,7 +55,10 @@ sufficient bound fails. Supplying channels fixes the convolution witnesses.
 Without a directory, return one formalization. Force :packed, :kernel,
 :biased, :hybrid, :derived or :structural for exact integer grids. Use
 :convolution with bits, block_size and arithmetic to require a single-file
-block proof. A forced backend never changes the submitted C to make it fit."""
+block proof. For this backend, :residue computes natural channel residues,
+:fused uses signed words, and :zero_channel proves when a product vanishes.
+These three accept rows_per_check and balanced. Use backend=:adaptive for
+grid retries with an exact fallback. Every path retains the submitted C."""
 function product_proof(a,b,result;directory=nothing,backend=:auto,row_block=nothing,column_block=nothing,
                        partition=true,kw...)
     explicit=!isnothing(row_block) || !isnothing(column_block)
@@ -71,6 +74,7 @@ function product_proof(a,b,result;directory=nothing,backend=:auto,row_block=noth
         return write_panel_product(directory,a,b,result;row_block=rows,column_block=cols,
             backend=backend===:panels ? :auto : backend,kw...)
     end
+    isnothing(directory) && backend === :adaptive && return adaptive_product(a,b,result;kw...)
     isnothing(directory) && backend === :convolution && return inline_convolution(a,b,result;kw...)
     isnothing(directory) && return formalize(:mul,a,b;result,backend,kw...)
     if backend === :auto

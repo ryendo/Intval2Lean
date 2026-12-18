@@ -69,6 +69,7 @@ include("separable_product.jl")
 include("convolution_words.jl")
 include("convolution_natural.jl")
 include("convolution_product.jl")
+include("fused.jl")
 include("spectral_rows.jl")
 include("diagonal.jl")
 include("residual.jl")
@@ -153,7 +154,7 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
             all(dense_layout,(input,only(others),result)) && plan.packed
         if plan.interval_backend === :convolution
             try
-                return inline_convolution(input,only(others),result;name,block_size=8,bits=14)
+                return inline_convolution(input,only(others),result;name,block_size=8,bits=14,arithmetic=:residue)
             catch err
                 err isa ProofWitnessUnavailable || rethrow()
             end

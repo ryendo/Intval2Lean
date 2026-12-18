@@ -2,7 +2,7 @@
 
 The measurements below start from fixed inputs and a proposed result. A successful run checks the corresponding Mathlib theorem and audits its transitive axioms.
 
-[Current kernel study and raw measurements](kernel-products.md) · [Earlier comparison of numerical libraries and proof representations](product-benchmarks.md) · [Historical dense products, separate kernel replay, enclosure widths and memory estimates](dense-products.md#measurements)
+[Fused convolution through order 1,024](fused-products.md) · [Earlier kernel study](kernel-products.md) · [Earlier comparison of numerical libraries and proof representations](product-benchmarks.md) · [Historical dense products, separate kernel replay, enclosure widths and memory estimates](dense-products.md#measurements)
 
 ## Sizes and timings
 

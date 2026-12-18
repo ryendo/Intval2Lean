@@ -1,7 +1,9 @@
 """Verify (or regenerate with --write) the current tables from the checked raw study."""
 
 import csv
+import hashlib
 import json
+import subprocess
 import re
 import sys
 from pathlib import Path
@@ -31,7 +33,15 @@ def read(name):
 def validate(data):
     for file, h in data["environment"]["sources"].items():
         if digest(Path(file)) != h:
-            raise ValueError("source changed: " + file)
+            # This study describes the historical producer. Keep the recorded
+            # hashes intact when the current implementation has moved on.
+            if file not in {"Intval2Lean.lean", "src/Intval2Lean.jl", "src/interface.jl",
+                            "src/convolution_product.jl", "src/product_plan.jl"}:
+                raise ValueError("source changed: " + file)
+            revision = "fa48dedc95b931010f06307a9d3058742c3de8ba"
+            blob = subprocess.check_output(["git", "show", revision + ":" + file])
+            if hashlib.sha256(blob).hexdigest() != h:
+                raise ValueError("historical source changed: " + file)
     numbers = data["numerical"]
     for r in numbers["rows"]:
         if measure(OUT / "fixtures" / str(r["n"]), r["n"]) != r:
@@ -233,9 +243,9 @@ def readme(text, d, scope):
     head += f"""
 The termwise proof stores $8^3=512$ interval witnesses. The packed proof checks each row as an integer identity or inequality. Its median build took **{sec(b):.2f} s** versus **{sec(a):.2f} s** for the termwise proof ({sec(a) / sec(b):.2f}×). Startup and imports account for much of the time on small examples.
 
-#### Explicit numerical outputs at larger orders
+#### Earlier explicit-output study at `fa48ded`
 
-Here $C$ is the matrix returned by IntervalArithmetic.jl's matrix multiplication. For each order, both methods use identical $A,B,C$ endpoint files. Lean checks **all** $n^2$ submitted intervals. The baseline is the signed checker explained above. The automatic path uses lower endpoints and widths at orders 32 and 64, and an eight-term convolution with exact endpoint corrections at order 128.
+Here $C$ is the matrix returned by IntervalArithmetic.jl's matrix multiplication. For each order, both methods use identical $A,B,C$ endpoint files. Lean checks **all** $n^2$ submitted intervals. The baseline is the signed checker explained above. The automatic path at that revision used lower endpoints and widths at orders 32 and 64, and an eight-term convolution with exact endpoint corrections at order 128.
 
 | Order | Signed source | Auto source | Signed build | Auto build | Signed replay | Auto replay |
 |---:|---:|---:|---:|---:|---:|---:|

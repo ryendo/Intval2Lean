@@ -1,4 +1,6 @@
-# Kernel checking for explicit interval products
+# Kernel checking for explicit interval products at `fa48ded`
+
+This page describes the earlier study. See [Fused convolution](fused-products.md) for the current planner, new theorems and a repeated comparison using this revision as the baseline.
 
 [Measurements](../benchmark/results/kernel2/tables.md) · [Samples, profiles, versions and hashes](../benchmark/results/kernel2/study.json) · [Frozen binary64 files](../benchmark/results/kernel2/fixtures) · [Numerical comparison and earlier study](product-benchmarks.md)
 
@@ -46,7 +48,7 @@ At order 64 the signed baseline took 17.83 s to build and 17.52 s to replay in s
 
 D was the fastest exact-grid variant in this order-64 screening run, at a cost of 1,514,552 source bytes. Inferring scores reduced this to 710,117 bytes but increased type checking to 10.3 s. H used 726,884 bytes, took 13.44 s to build and 13.28 s to replay, and cut type checking to 8.23 s. Peak build RSS among these six cases ranged from 1,676 to 1,706 MiB. Lean imports account for much of the memory footprint. Reducing the proof file by half did not halve RSS. H offers smaller files than D while improving both phases over A. Users prioritizing time over source size can force D. These screening measurements use separate fixed cores and include run-to-run load differences. See the [alternating comparison](../benchmark/results/kernel2/tables.md#alternating-comparison) for the same-core comparison with A.
 
-At order 64, inline F took 10.78 s to build and 7.72 s to replay in screening. It used 1,219,870 source bytes and depends on finding a suitable grid. The automatic choice at this order favors H for its smaller proof and applicability to tight bounds. At orders 8 and 16 even the original signed rows took just 2.15 and 2.83 s to build on the library products. None of the new encodings consistently beat them there.
+At order 64, inline F took 10.78 s to build and 7.72 s to replay in screening. It used 1,219,870 source bytes and depends on finding a suitable grid. The automatic choice at this revision favored H for its smaller proof and applicability to tight bounds. At orders 8 and 16 even the original signed rows took just 2.15 and 2.83 s to build on the library products. None of the new encodings consistently beat them there.
 
 The [order-128 block sweep](../benchmark/results/kernel2/tables.md#block-size-at-order-128) shows the trade-off. Increasing $K$ from 4 to 128 increases a right operand from 22,528 to 720,896 bits. G built fastest at 16 (15.71 s) and replayed fastest at 4 (7.63 s). At 128, replay exceeded 11 s for all three evaluators. F at 8 used 2,571,373 bytes including sidecars and replayed in 8.72 s. The ordinary signed E at 8 took 8.48 s to replay. The change to block multiplication accounts for the main gain. The data do not establish that the specialized recursion itself is faster.
 
@@ -54,7 +56,7 @@ The single-file writer embeds the gap data as hexadecimal literals. This raises 
 
 In the alternating order-128 comparison on one core, A, H and the automatic inline F took 98.02, 48.40 and 22.78 s to build. Their median independent replay times were 69.83, 41.38 and 8.65 s. The median type-checking counter fell from 80.9 s for A to 3.1 s for inline F. Elaboration still took 10.5 s for inline F. Generation took 180, 173 and 119 ms respectively, including the planner for the last case. H had the smallest source at 2,895,246 bytes. Peak build RSS rose from 1,804 MiB for A to 1,881 MiB for inline F, while replay RSS fell from 1,416 to 1,403 MiB. These are measurements on one input family. The three signed builds ranged from 78.15 to 117.13 s, so the ratios describe the observed medians.
 
-## Choosing a backend
+## Choosing a backend at the earlier revision
 
 `product_proof(A,B,C)` retains the existing tiled, panel and point-product paths. For a dense single-file product that reaches the packed interval fallback, `product_plan` considers square orders 32, 64 and 128 with at least one negative input lower endpoint, dyadic data and a maximum denominator bit length from 48 through 80. For 32 and 64 it selects H. At 128 it first tries F with $K=8$ and 14 fractional bits. If the grid, integer budget or four-product bound is insufficient, it uses H on the original boxes. Other packed interval cases keep A. The rule deliberately limits extrapolation from one family of inputs. The block choice is fixed and incurs no timing search during generation.
 

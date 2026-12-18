@@ -14,19 +14,20 @@ def boxes(path, n):
     return [(Fraction(x), Fraction(y)) for x, y in struct.iter_unpack("<dd", raw)]
 
 
-def audit(case, data):
+def audit(case, data, *, directory=None):
     method, size, key = case.name.split("-")
+    directory = directory or data / size
     n = int(size)
     src = (case / "Case.lean").read_text()
-    if method in {"norm", "dense", "direct"}:
+    if method in {"norm", "dense", "literal", "direct"} and "ConvolutionEnclosure.enclosed" not in src:
         # The generic and tactic baselines emit literal rationals in row order.
         for name, file in (("inputA", "A"), ("inputB", "B"), ("output", key)):
             matrix = re.search(
                 rf"^def {name} : Boxes {n} {n} :=\n  (.*)$", src, re.MULTILINE
             )[1]
-            values = re.findall(r"\((-?\d+) / (\d+)\)", matrix)
-            actual = [Fraction(int(x), int(y)) for x, y in values]
-            frozen = boxes(data / size / file, n)
+            values = re.findall(r"⟨([^,]+), ([^⟩]+)⟩", matrix)
+            actual = [Fraction(v.strip("()").replace(" ", "")) for pair in values for v in pair]
+            frozen = boxes(directory / file, n)
             if actual != [v for i in range(n) for pair in frozen[i::n] for v in pair]:
                 raise ValueError((case, file))
         return 6 * n * n
@@ -62,7 +63,7 @@ def audit(case, data):
         ("B", "r", "B", b),
         ("C", "c", key, a * b),
     ):
-        expected = boxes(data / size / file, n)
+        expected = boxes(directory / file, n)
         if conv:
             offset = int(
                 re.search(

@@ -6,7 +6,7 @@ using Test, Intval2Lean
     c = fill((-40,40),2,2)
     variants = (:packed,:kernel,:biased,:hybrid,:derived,:structural)
     proofs = Formalization[product_proof(a,b,c;name="Transfer",backend) for backend in variants]
-    for arithmetic in (:signed,:kernel,:natural,:natural_kernel)
+    for arithmetic in (:signed,:kernel,:natural,:natural_kernel,:fused,:residue,:zero_channel)
         push!(proofs,product_proof(a,b,c;name="Transfer",backend=:convolution,
                                   bits=10,block_size=4,arithmetic))
     end
@@ -48,13 +48,16 @@ using Test, Intval2Lean
     reject(proofs[4],r"\(-0x[0-9a-f]+\)"=>"0x1")
     reject(proofs[6],r"(Bulk.Layout cfg cfg.d := ⟨)[0-9]+"=>s"\g<1>9999")
     reject(proofs[6],r"(Kernel.input 4 [0-9]+ 0x[0-9a-f]+ cfg.a )0x[0-9a-f]+"=>s"\g<1>0xffffffffffffffffffffffff")
-    for p in proofs[7:end]
+    for p in proofs[7:10]
         reject(p,"(z1 .mid)"=>"((z1 .mid)+1)")
     end
-    reject(last(proofs),r"(hex_payload% [0-9]+ \x22)[0-9a-f]"=>s"\g<1>")
+    for p in (proofs[10], last(proofs))
+        reject(p,r"(hex_payload% [0-9]+ \x22)[0-9a-f]"=>s"\g<1>")
+    end
     other = copy(c)
     other[1,1] = (-41,40)
     @test_throws ProcessFailedException verify(proofs[6];expected=(a,b,other))
+    @test_throws ProcessFailedException verify(proofs[10];expected=(a,b,other))
     @test_throws ProcessFailedException verify(last(proofs);expected=(a,b,other))
     @test_throws ProofWitnessUnavailable product_proof(a,b,zeros(Int,2,2);backend=:convolution)
     @test_throws ArgumentError product_proof(a,b,c;backend=:convolution,block_size=3)
@@ -66,10 +69,12 @@ end
         a[1,1] = (-0.1,1.0)
         b = fill((-1.0,1.0),n,n)
         c = fill((-2n,2n),n,n)
-        backend = n==16 ? :packed : n==128 ? :convolution : :structural
+        backend = n==16 ? :packed : :convolution
         @test product_plan(a,b,c).interval_backend == backend
         auto = product_proof(a,b,c;name="Plan")
-        @test auto.source == product_proof(a,b,c;backend,name="Plan").source
+        forced = n==16 ? product_proof(a,b,c;backend,name="Plan") :
+                 product_proof(a,b,c;backend,arithmetic=:residue,name="Plan")
+        @test auto.source == forced.source
         @test auto.result == Intval2Lean.asbounds.(c)
         if n==128
             tight = fill((-n,n),n,n)

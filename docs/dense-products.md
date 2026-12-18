@@ -1,5 +1,7 @@
 # Dense interval product certificates
 
+For the current single-file planner, proofs and timings through order 1,024, see [Fused convolution](fused-products.md). The measurement and capacity tables below describe earlier implementations.
+
 Choose numerical bounds when your application needs explicit endpoints. If you only need an interval formula, Lean can leave the matrix products unevaluated.
 
 | Julia call | Conclusion for every real $X\in A$ and $Y\in B$ |
@@ -76,7 +78,7 @@ Both functions write to a new directory and return the modules in dependency ord
 
 For large inputs Julia writes row groups. The final Lean module references the checked data modules. Its mathematical definitions are marked `noncomputable` to keep executable-code generation from copying the payloads again. They remain reducible in the kernel. At order 2,048 the first implementation copied 160 MiB into the final object file. A targeted comparison reduced that object to 19 KiB. At order 10,000 the final object is 30 KiB, in addition to the separately stored inputs. `verify(files)` compiles every module from source and the final theorem undergoes the transitive axiom audit.
 
-For a single file, `backend=:packed` forces the original signed checker. The [kernel study](kernel-products.md) explains the alternatives, the measured automatic selection rule and which fields the kernel checks. The public theorem and the optional independent `verify(p; expected=(A,B,C))` audit have the same meaning across these encodings.
+For a single file, `backend=:packed` forces the original signed checker. The [earlier kernel study](kernel-products.md) and [current planner](fused-products.md) explain the alternatives and the checked fields. The public theorem and the optional independent `verify(p; expected=(A,B,C))` audit have the same meaning across these encodings.
 
 ## Measurements
 

@@ -247,8 +247,16 @@ function inline_channels(left,right,out)
 end
 
 function inline_convolution(A,B,C;name="ConvolutionProduct",bits::Int=14,
-                            block_size::Int=gcd(size(A,2),8),arithmetic::Symbol=:kernel)
-    arithmetic in (:kernel,:signed,:natural,:natural_kernel) ||
+                            block_size::Int=gcd(size(A,2),8),arithmetic::Symbol=:kernel,
+                            rows_per_check::Union{Nothing,Int}=nothing,
+                            balanced::Bool=arithmetic in (:residue,:fused,:zero_channel))
+    fused = arithmetic in (:fused,:residue,:zero_channel)
+    balanced && !fused && throw(ArgumentError("balanced words require a fused checker"))
+    if !isnothing(rows_per_check)
+        fused || throw(ArgumentError("rows_per_check requires a fused checker"))
+        rows_per_check > 0 || throw(ArgumentError("rows_per_check must be positive"))
+    end
+    fused || arithmetic in (:kernel,:signed,:natural,:natural_kernel) ||
         throw(ArgumentError("unknown convolution arithmetic $arithmetic"))
     left,right,out = directed_inputs(A,B,C,bits,name)
     channels = inline_channels(left,right,out)
@@ -259,25 +267,35 @@ function inline_convolution(A,B,C;name="ConvolutionProduct",bits::Int=14,
     modulus = natural ? t.q^(p*K) : nothing
     sums = zeros(BigInt,4)
     io = IOBuffer()
-    packed_header(io,name,["Intval2Lean.ConvolutionKernel","Intval2Lean.DirectedGrid"],max(m,n,p))
+    library = fused ? "Intval2Lean.Fused" : "Intval2Lean.ConvolutionKernel"
+    arithmetic === :zero_channel && (library = "Intval2Lean.ZeroChannel")
+    imports = [library,"Intval2Lean.DirectedGrid"]
+    balanced && push!(imports,"Intval2Lean.HexWord")
+    lit = balanced ? balanced_hex : lean_hex
+    packed_header(io,name,imports,max(m,n,p))
     println(io,"namespace Coarse")
-    convolution_config(io,lean_hex,t)
-    isnothing(compact) || emit_convolution_spread(io,lean_hex,compact)
-    natural && println(io,"def natModulus : ℕ := ((2:ℕ)^$(t.w))^$(p*K)")
-    for g in 1:G
-        convolution_right(io,lean_hex,right,t,g,modulus,sums)
+    convolution_config(io,lit,t)
+    isnothing(compact) || emit_convolution_spread(io,lit,compact)
+    if fused
+        fused_rows(io,lit,left,right,out,channels,t,compact,arithmetic,
+                   something(rows_per_check,check_height(n)))
+    else
+        natural && println(io,"def natModulus : ℕ := ((2:ℕ)^$(t.w))^$(p*K)")
+        for g in 1:G
+            convolution_right(io,lean_hex,right,t,g,modulus,sums)
+        end
+        convolution_bank(io,t,"bank",1:G)
+        if natural
+            natural_group(io,lean_hex,"bank",1:G,sums)
+            natural_bank(io,lean_hex,["bank"],sums,modulus,t)
+        end
+        println(io,"set_option exponentiation.threshold ",max(256,t.w*K))
+        for i in 1:m
+            rows = map(x->view(x,i,:),channels)
+            convolution_pair(io,lean_hex,left,out,rows,t,i,arithmetic,compact)
+        end
+        convolution_conclusion(io,t,"⟨["*join(("row$i" for i in 1:m),",")*"],rfl⟩")
     end
-    convolution_bank(io,t,"bank",1:G)
-    if natural
-        natural_group(io,lean_hex,"bank",1:G,sums)
-        natural_bank(io,lean_hex,["bank"],sums,modulus,t)
-    end
-    println(io,"set_option exponentiation.threshold ",max(256,t.w*K))
-    for i in 1:m
-        rows = map(x->view(x,i,:),channels)
-        convolution_pair(io,lean_hex,left,out,rows,t,i,arithmetic,compact)
-    end
-    convolution_conclusion(io,t,"⟨["*join(("row$i" for i in 1:m),",")*"],rfl⟩")
     println(io,"end Coarse")
     emit_grid_gaps(io,"A",left)
     emit_grid_gaps(io,"B",right)

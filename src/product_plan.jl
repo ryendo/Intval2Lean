@@ -48,8 +48,8 @@ function product_plan(A,B,C;row_block=size(A,1),column_block=size(B,2))
     # Single-module interval fallback only. Keep the measured regime narrow.
     # A panel split or an exact point-product certificate takes precedence.
     max_denominator_bits = max(maximum(r),maximum(c))
-    measured = dyadic && mixed && m == n == p && n in (32,64,128) && 48 <= max_denominator_bits <= 80
-    interval_backend = !measured ? :packed : n==128 ? :convolution : :structural
+    measured = dyadic && mixed && m == n == p && n in (32,64,128,256,512,1024) && 48 <= max_denominator_bits <= 80
+    interval_backend = measured ? :convolution : :packed
     (;rows,columns,split=length(rows)*length(columns)>1,packed=terms>=512 || (mixed && terms>=96),
       terms,max_denominator_bits,interval_backend)
 end
