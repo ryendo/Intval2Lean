@@ -45,6 +45,7 @@ using LinearAlgebra: I
 end
 
 include("candidate.jl")
+include("sparse_point.jl")
 include("structured.jl")
 
 include("basics.jl")

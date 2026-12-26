@@ -22,7 +22,9 @@ difference_proof(a,b,result;kw...)=formalize(:sub,a,b;result,kw...)
 """
     product_proof(A,B; name="Product", directory=nothing, ...)
 
-Prepare a proof for a new numerical proposal. In memory, use
+For binary64 CSC point factors, passing `backend=:sparse_point`,
+`:sparse_pairs` or `:sparse_split` without a directory uses `sparse_product_candidate`.
+For other numerical proposals in memory, use
 `product_candidate(A,B)`. With a fresh output directory, reuse the four
 integer-grid BLAS products for the proposal and the convolution proof.
 Use the three-argument form to check a specific C. Call `verify` on the result.
@@ -30,7 +32,10 @@ Use the three-argument form to check a specific C. Call `verify` on the result.
 function product_proof(A::AbstractMatrix,B::AbstractMatrix;name="Product",directory=nothing,kw...)
     checked_name(name)
     if isnothing(directory)
-        return product_proof(A,B,product_candidate(A,B);name,kw...)
+        use_sparse = get(kw,:backend,:auto) in (:sparse_point,:sparse_pairs,:sparse_split) &&
+            A isa SparseMatrixCSC{Float64} && B isa SparseMatrixCSC{Float64}
+        C = use_sparse ? sparse_product_candidate(A,B) : product_candidate(A,B)
+        return product_proof(A,B,C;name,kw...)
     end
     proposed_bundle(directory,A,B;name,kw...)
 end
@@ -52,7 +57,11 @@ end
 """Prove the supplied product enclosure. With a directory, :auto tries a dense
 convolution certificate and falls back to exact interval products if its
 sufficient bound fails. Supplying channels fixes the convolution witnesses.
-Without a directory, return one formalization. Force :packed, :kernel,
+Without a directory, return one formalization. For point factors and a
+possibly interval-valued result, :sparse_point packs right rows and
+:sparse_pairs visits only pairs of nonzeros. The experimental :sparse_split
+uses a sufficient bound on the low bits. A tight C can require :sparse_point.
+Force :packed, :kernel,
 :biased, :hybrid, :derived or :structural for exact integer grids. Use
 :convolution with bits, block_size and arithmetic to require a single-file
 block proof. For this backend, :residue computes natural channel residues,

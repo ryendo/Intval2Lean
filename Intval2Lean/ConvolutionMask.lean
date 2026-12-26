@@ -70,8 +70,8 @@ theorem masked_digits {w k p mask z e : ℕ} (hk : 0 < k)
   have lt : digit (2^w) z (j.val*k+(k-1)) < 2^w := Nat.mod_lt _ qpos
   rwa [Nat.and_two_pow_sub_one_of_lt_two_pow lt] at eq
 
-
-private theorem repeat_and_pack (s w : ℕ) (fit : w ≤ s) (x p : ℕ) :
+/-- Applying a repeated bit mask packs the extracted low bits of each field. -/
+theorem repeat_and_pack (s w : ℕ) (fit : w ≤ s) (x p : ℕ) :
     ((x &&& repeatDigit (2^s) (2^w-1) p : ℕ) : ℤ) =
       RadixProduct.pack ((2:ℤ)^s) (fun j : Fin p => (((x >>> (s*j.val)) % 2^w : ℕ):ℤ)) := by
   have le : (2:ℕ)^w ≤ 2^s := Nat.pow_le_pow_right (by decide) fit

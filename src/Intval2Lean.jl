@@ -6,7 +6,7 @@ using SparseArrays: SparseMatrixCSC, nzrange, rowvals, nonzeros, sparse
 using TOML
 using SHA: sha256
 
-export product_candidate
+export product_candidate, sparse_product_candidate
 export write_packed_product, write_bulk_packed_product, ProductFiles
 export directed_grid_product, write_directed_grid_product, write_product_channels, write_separable_product
 export write_convolution_product, write_panel_product, write_corrected_product
@@ -59,9 +59,12 @@ include("quadtree.jl")
 include("radix_product.jl")
 include("packed_interval.jl")
 include("bulk_rows.jl")
+include("sparse_point.jl")
+include("sparse_audit.jl")
 include("center_radius.jl")
 include("candidate.jl")
 include("directed_grid.jl")
+include("sparse_candidate.jl")
 include("channel_products.jl")
 include("channel_bounds.jl")
 include("separable_dots.jl")
@@ -114,7 +117,14 @@ function matrix_formalize(op::Symbol, input::AbstractMatrix, others::AbstractMat
     certificate isa ResidualCertificate && (op!==:rdiv || backend===:dense) &&
         throw(ArgumentError("a ResidualCertificate requires structured right division"))
     occursin(r"\A[A-Za-z][A-Za-z0-9_]*\z", name) || throw(ArgumentError("invalid theorem namespace"))
-    backend in (:auto,:dense,:quad,:palette,:radix,:packed,:kernel,:biased,:hybrid,:derived,:structural,:center_radius,:directed_grid,:corrected,:panels) || throw(ArgumentError("unknown backend $backend"))
+    backend in (:auto,:dense,:sparse_point,:sparse_pairs,:sparse_split,:quad,:palette,:radix,:packed,:kernel,:biased,:hybrid,:derived,:structural,:center_radius,:directed_grid,:corrected,:panels) || throw(ArgumentError("unknown backend $backend"))
+    if backend in (:sparse_point,:sparse_pairs,:sparse_split) || (op === :mul && backend === :auto && isnothing(certificate) &&
+            sp_auto(input,only(others),result))
+        op === :mul && isnothing(certificate) || throw(ArgumentError("$backend requires a product without a term witness"))
+        proof = sp_product(input,only(others),result,name,backend)
+        !isnothing(proof) && return proof
+        backend !== :auto && throw(ProofWitnessUnavailable("$backend requires point inputs on a bounded rational grid"))
+    end
     if op === :mul && backend === :auto && isnothing(certificate) &&
             all(M -> M isa TiledMatrix, (input,only(others),result))
         proof = tiled_product_proof(input,only(others),result,name)

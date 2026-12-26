@@ -74,6 +74,8 @@ function endpoint_checks(io,expected)
 end
 function check_endpoints(p::Formalization,expected)
     p.operation===:mul || throw(ArgumentError("expected a matrix product"))
+    compact=sp_endpoint_proof(p,expected)
+    isnothing(compact) || return compact
     io=IOBuffer()
     endpoint_checks(io,expected)
     with_checks(p,String(take!(io)))
