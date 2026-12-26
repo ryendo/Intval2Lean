@@ -157,6 +157,79 @@ The lemma `Intval2Lean.Indexed.RankedEigenvalue.exists_eigenvector` gives a nonz
 
 The tridiagonal comparison can be too coarse for tightly spaced eigenvalues. Dense interval residuals can also be inconclusive. Julia reports `ProofWitnessUnavailable` when a sufficient witness fails. Supply the original problem and bracket to verify any enclosure obtained from an external solver, including a VEIGS run. Intval2Lean implements its own certification methods for the numbered-eigenvalue problem described by Liu and Yanagisawa. [Upstream veigs](https://github.com/yuuka-math/veigs)
 
+### Minimum diagonal information for an eigenvalue bound
+
+Suppose each diagonal entry of a real symmetric matrix lies in a coarse interval. Which intervals must be refined to prove a bound on the first eigenvalue? The matrix below has exact diagonal entries equal to 2. Start from the wider interval $[1,2]$ at all three sites.
+
+```julia
+using Intval2Lean, LinearAlgebra
+A = SymTridiagonal([2,2,2], [-1,-1])
+prior = fill((1,2), 3)
+p = minimal_eigen_proof(A; prior, lower=0)
+@assert p.result.retained == [2]
+@assert p.result.cover == [Bounds(1,2), Bounds(2,2), Bounds(1,2)]
+verify(p)
+write_lean("ThreeSites.lean", p)
+```
+
+The selected lower endpoint at site 2 suffices. At the smallest allowed diagonal $(1,2,1)$ the quadratic form is $(x_1-x_2)^2+(x_2-x_3)^2$. Increasing either outer entry preserves nonnegativity. Dropping the final refinement permits $(1,1,1)$, whose quadratic form is negative on $(1,1,1)$.
+
+Use either `lower=L` for $\lambda_1\ge L$ or `upper=U` for $\lambda_1\le U$. Supply a nonempty real symmetric matrix. Dense, sparse CSC, diagonal and symmetric tridiagonal inputs are supported. Point and interval entries are allowed everywhere. The two boxes at reflected positions must agree. Missing sparse entries are zero. Each original diagonal interval must lie inside its prior. Retaining a coordinate restores only the requested endpoint, leaving its other endpoint at the prior. The off-diagonal boxes stay fixed. Julia indices start at 1 and Lean indices at 0.
+
+For example, consider the dense matrix of ones. Retaining two upper endpoints suffices because the vector $(1,-1,0)$ then belongs to the kernel for every admissible third diagonal entry. With at most one retained endpoint, setting the other entries to 2 gives a positive definite matrix. Its quadratic form is $(x_1+x_2+x_3)^2$ plus the squares of the coordinates whose endpoints were dropped.
+
+```julia
+dense = ones(Int,3,3)
+hi = minimal_eigen_proof(dense; prior=fill((1,2),3), upper=0)
+@assert hi.result.retained == [1,2]
+verify(hi)
+```
+
+[The dense Lean example](../examples/SymmetricMinimum.lean) performs the search and the proof without Julia. Try `lake env lean examples/SymmetricMinimum.lean` or `julia --project=. bin/intval2lean.jl check examples/symmetric-minimum.toml` for the [same input as TOML](../examples/symmetric-minimum.toml).
+
+For the [tridiagonal TOML example](../examples/minimal-eigen.toml), run
+
+```sh
+julia --project=. bin/intval2lean.jl inspect examples/minimal-eigen.toml
+julia --project=. bin/intval2lean.jl emit examples/minimal-eigen.toml ThreeSites.lean
+lake env lean -o ThreeSites.olean ThreeSites.lean
+LEAN_PATH=. lake env leanchecker -v ThreeSites
+```
+
+For a complete example in Lean alone, run `lake env lean examples/MinimalEigen.lean`. [This example](../examples/MinimalEigen.lean) uses `problem.search` to select the indices and `Problem.checkChain` to certify the result. The Lean search recomputes suffix tables during backtracking and is intended for small problems with scalar pivots. The Julia planner stores backtracking decisions and also supports coupled zero pivots.
+
+After generation, only the Lean source and the pinned Lean project are needed. The single-input theorem `result` has type `problem1.Certified keep1 k`. Its fields include
+
+| Projection | What Lean checks |
+|---|---|
+| `result.bound` | The requested bound for every symmetric realization of the original input. |
+| `result.concrete` | The bound on the representative matrix. This is the submitted matrix for a point input. |
+| `result.uniform` | The same bound for every symmetric realization of the wider family. |
+| `result.prior_ok` | Each prior interval contains the original diagonal interval. |
+| `result.cost`, `result.pass`, `result.minimum` | The mask has cardinality $k$, passes the selected test and costs no more than any passing mask. |
+
+**Scope of minimality.** The search space contains all subsets of diagonal sites with the prior, off-diagonal boxes, direction and threshold held fixed. Every selected endpoint costs one unit. Lean proves minimality for the selected predicate, either `SymmetricProblem.Pass` in [SymmetricMinimum.lean](../Intval2Lean/SymmetricMinimum.lean) or `Problem.Pass` in [MinimizeEigen.lean](../Intval2Lean/MinimizeEigen.lean). A separate inertia argument establishes the spectral bound. There is no claim of minimum serialized size, minimum verification time or optimality over other proof systems.
+
+**General symmetric matrices.** Lean forms the interval shift $S=A-tI$ for a lower bound or $S=tI-A$ for an upper bound. Write $m_{ij}$ and $r_{ij}$ for the midpoint and radius of each shifted interval. The rational matrix $C$ has $C_{ij}=m_{ij}$ off the diagonal and $C_{ii}=\inf S_{ii}-\sum_{j\ne i}r_{ij}$. Every symmetric realization of $S-C$ is positive semidefinite by diagonal dominance. Lean reconstructs a signed rank-one decomposition from $C$. If all diagonal entries of the remaining matrix vanish, a nonzero entry at $(i,j)$ supplies a pivot along $e_i+e_j$. Lean checks the residual against the original shifted boxes and counts negative squares. The permitted count is zero for a lower bound and at most $n-1$ for an upper bound. Off-diagonal uncertainty can make this sufficient test inconclusive. In that case Julia raises `ProofWitnessUnavailable`.
+
+Only the strict upper triangle of the off-diagonal data is emitted. Julia tries masks by increasing cardinality. Lean rules out every cheaper mask after discarding sites whose selected endpoint already equals its prior. A lemma shows that discarding those sites leaves the cover unchanged. With $m$ endpoints that can change, the search and verification may visit up to $2^m$ masks. This is intended for small problems or a small number of refinements.
+
+**Tridiagonal matrices with exact off-diagonal entries.** Intval2Lean recognizes this case in dense and sparse storage as well.
+
+The planner evaluates the endpoint tridiagonal matrix shifted by the threshold $t$ from right to left. For a positive suffix pivot $x$ the next pivot is $a_i-t-e_i^2/x$. This function increases with $x$. With a fixed budget the lower test therefore keeps the largest available pivot and the upper test the smallest. A nonpositive pivot witnesses failure of strict positivity for the upper test. In the lower test a zero pivot can continue across a zero edge. The final lower pivot may be zero. A dynamic program grows the budget geometrically. For $n$ sites and optimum $k$, the planner uses $O(n(k+1))$ rational operations, with bit costs depending on the inputs. Lean checks the chosen mask and, when $k>0$, proves that no mask can pass at budget $k-1$. It reconstructs a bidiagonal factor from the endpoints whenever scalar pivots suffice. Coupled zero pivots use explicit sparse factors. Both routes check the residual and the negative-square count. The residual check still ranges over all matrix positions. The planner’s arithmetic count does not bound kernel time.
+
+**Sharing and export.** For a batch, the planner uses a hash to look for identical widened families. It compares their exact intervals and edges. For general matrices Lean checks equality of every entry before reusing a check. For tridiagonal inputs it verifies diagonal inclusion with the same edges. Each original input retains its own cost proof. The batch result conjoins the certificates in input order.
+
+```julia
+B = SymTridiagonal([1,2,1], [-1,-1])
+pair = minimal_eigen_proof([A,B]; prior, lower=0, key = _ -> 0)
+verify(pair)  # even a constant key is safe
+cover = eigen_cover_proof(A; prior, lower=0)
+verify(cover)
+```
+
+Use `eigen_cover_proof` to publish just the universal theorem over the wider family. It omits the original diagonal and the minimum-cost proof. Applying that theorem to an external matrix still requires evidence of membership. Use `minimal_eigen_proof` to include that link. As with all generated certificates, the guarantee concerns the exact inputs encoded in Lean. Compare those inputs to the intended external data.
+
 ### Operator norms
 
 The Euclidean operator norm checker first tries the row/column (Schur) upper bound and column lower bounds. It can then use the Gram matrix. For small difficult cases it prepares a rational LDLᵀ certificate for u²I−AᵀA and a direction v for the lower bound. A floating-point SVD can suggest v. Lean checks ‖Av‖² ≥ l²‖v‖² and v ≠ 0 using exact rational data. Pass `vector=[...]` to supply your own direction. Automatic SVD search is limited to inputs with both dimensions at most 64. The dense LDLᵀ spectral fallback is limited to Gram order 64. The bounds obtained from interval enclosures can be conservative.

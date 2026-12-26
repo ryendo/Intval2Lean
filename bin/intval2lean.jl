@@ -24,6 +24,10 @@ function main(args)
            (cmd=="inspect" && length(args)==2)
         proof=args[2]=="-" ? read_claim(stdin) : read_claim(args[2])
         if cmd=="inspect"
+            if proof.operation===:minimal_eigen
+                r=proof.result
+                println("side = ",r.side,"\nthreshold = ",r.threshold,"\nretained = ",r.retained)
+            end
             for (k,v) in pairs(proof_info(proof))
                 println(k," = ",v)
             end

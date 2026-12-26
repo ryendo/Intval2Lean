@@ -6,7 +6,7 @@ const LEGACY_MATRIX_OPS=(:add,:sub,:mul,:rdiv,:eigen,:eigpair)
 """List operation IDs accepted by formalize and the data-only CLI."""
 function operations()
     sort!(unique!(Symbol[LEGACY_MATRIX_OPS...,BOX_OPS...,keys(BOX_ALIASES)...,REDUCTIONS...,
-        keys(INVERSE_FUNCS)...,keys(ELEMENTARY)...,keys(SIMPLE_UNARY)...,keys(SIMPLE_BINARY)...,:eigenindex,:norm,:opnorm,:pd,:psd,:conj,:div,:abs2,:power,:det,:solve,:inverse,
+        keys(INVERSE_FUNCS)...,keys(ELEMENTARY)...,keys(SIMPLE_UNARY)...,keys(SIMPLE_BINARY)...,:eigenindex,:minimal_eigen,:norm,:opnorm,:pd,:psd,:conj,:div,:abs2,:power,:det,:solve,:inverse,
         :transpose,:dot,:outer,:matvec,:polynomial,:expression,:derivative,:jacobian,:gradient,:integral,:root,:scale,:cond]))
 end
 
@@ -20,6 +20,8 @@ function formalize(op::Symbol,args...;result,kw...)
     a=first(args)
     if a isa Union{Complex,ComplexBox} || any(x->x isa Union{Complex,ComplexBox},args)
         return complex_proof(op,args...;result,kw...)
+    elseif op===:minimal_eigen
+        return minimal_operation(only(args);result,kw...)
     elseif op===:eigenindex
         return indexed_operation(args...;result,kw...)
     elseif a isa AbstractMatrix && op in LEGACY_MATRIX_OPS
@@ -56,6 +58,12 @@ function formalize(op::Symbol,args...;result,kw...)
         return map_proof(op,args...;result,kw...)
     end
     scalar_proof(op===:mul ? :hadamard : op===:div ? :divide : op,args...;result,kw...)
+end
+
+function minimal_operation(A;prior,side,result,name="MinimalEigen")
+    side in (:lower,:upper) || throw(ArgumentError("side must be :lower or :upper"))
+    side===:lower ? minimal_eigen_proof(A;prior,lower=result,name) :
+        minimal_eigen_proof(A;prior,upper=result,name)
 end
 
 indexed_operation(A;index,result,kw...)=indexed_eigen_proof(A,index,result;kw...)

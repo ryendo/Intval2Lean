@@ -218,6 +218,10 @@ function formalize_claim(d;strict=true)
     end
     haskey(d,"margin") && (opts[:margin]=literal_endpoint(d["margin"]))
     haskey(d,"direction") && (opts[:vector]=literal_endpoint.(d["direction"]))
+    if op===:minimal_eigen
+        opts[:prior]=read_value(d["prior"])
+        opts[:side]=Symbol(d["side"])
+    end
     if haskey(d,"certificate")
         c=d["certificate"]
         op in (:rdiv,:solve,:inverse,:cond) || throw(ArgumentError("unexpected residual certificate"))

@@ -88,6 +88,8 @@ function feature_inputs(dir; audit=false)
     claim("spectra", :eigpair, [2 1;1 3]; result=[(1,3//2),(7//2,4)])
     claim("indexed", :eigenindex, [2 1;1 2]; index=2,result=3)
     claim("indexed", :eigenindex, D, D; index=1,result=1)
+    claim("minimize", :minimal_eigen, [2 -1 0; -1 2 -1; 0 -1 2];
+          prior=fill((1,2),3), side=:lower, result=0)
     xy = (x=(1,2),y=(3,4))
     claim("calculus", :expression, :(x*y+log(x)), xy; result=(3,9))
     claim("calculus", :polynomial, [1,(-1,0),2], (1,2); result=(2,9))

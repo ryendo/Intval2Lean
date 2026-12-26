@@ -10,7 +10,8 @@ function sparse_pencil_input(M,n)
     end
     size(M)==(n,n) || throw(DimensionMismatch("pencil shape"))
     if M isa Diagonal || M isa LinearAlgebra.SymTridiagonal
-        foreach(i->put(i,i,M[i,i]),1:n)
+        diag=M isa Diagonal ? M.diag : M.dv
+        foreach(i->put(i,i,diag[i]),1:n)
         if M isa LinearAlgebra.SymTridiagonal
             for i in 1:n-1
                 put(i,i+1,M.ev[i]); put(i+1,i,M.ev[i])

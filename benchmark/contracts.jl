@@ -21,7 +21,12 @@ function compare_contracts(old,new,out;groups_to_check=nothing)
     mkpath(out)
     inputs(dir) = readlines(joinpath(dir,"operations","inputs.tsv"))[2:end]
     before, after = inputs(old),inputs(new)
-    before==after || error("different fixture lists")
+    # New operation IDs have no reference type. Compare every pre-existing
+    # operation with its original ordered fixtures, including their filenames.
+    operation(line) = split(line,'\t')[2]
+    original = Set(operation.(before))
+    filter!(line -> operation(line) in original, after)
+    before==after || error("different fixture lists for existing operations")
     groups = Dict{String,Vector{String}}()
     for line in after
         group,_,file,_ = split(line,'\t')

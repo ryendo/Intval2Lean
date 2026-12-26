@@ -50,6 +50,10 @@ include("structured.jl")
 include("basics.jl")
 
 include("indexed_eigen.jl")
+include("minimize_eigen.jl")
+include("symmetric_minimum.jl")
+@test success(`lake env lean -DwarningAsError=true $(joinpath(@__DIR__, "..", "examples", "SymmetricMinimum.lean"))`)
+@test success(`lake env lean -DwarningAsError=true $(joinpath(@__DIR__, "..", "examples", "MinimalEigen.lean"))`)
 include("fast_paths.jl")
 
 include("interop.jl")

@@ -55,6 +55,7 @@ function validate_claim!(d,strict)
         if op in LEGACY_MATRIX_OPS && typ isa AbstractDict && !(get(typ,"format",nothing) in ("interval","complex","vector"))
             push!(optional,"backend")
         end
+        op===:minimal_eigen && append!(required,["prior","side"])
         op===:eigenindex && (push!(required,"index");append!(optional,["B","method"]))
         op in (:rdiv,:inverse,:solve,:cond) && push!(optional,"certificate")
         op in (:norm,:opnorm,:cond) && push!(optional,"p")
@@ -66,7 +67,7 @@ function validate_claim!(d,strict)
         (haskey(ELEMENTARY,op) || haskey(INVERSE_FUNCS,op)) && push!(optional,"depth")
     end
     checkkeys(d,"claim",required,optional,strict)
-    for key in ("name","backend","method","variable","wrt","formula")
+    for key in ("name","backend","method","side","variable","wrt","formula")
         !haskey(d,key) || d[key] isa AbstractString || throw(ArgumentError("claim.$key needs a string"))
     end
     for key in ("power","index","depth","partitions")
@@ -74,6 +75,13 @@ function validate_claim!(d,strict)
     end
     for key in ("A","B","result")
         haskey(d,key) && checkvalue(d[key],key,strict)
+    end
+    if op===:minimal_eigen
+        checkvalue(d["prior"],"prior",strict)
+        d["prior"]["format"]=="vector" || throw(ArgumentError("prior must use vector format"))
+        d["result"]["format"]=="interval" || throw(ArgumentError("expected a point interval as result"))
+        d["A"]["format"] in ("dense","sparse","diagonal","symmetric_tridiagonal") ||
+            throw(ArgumentError("expected a real symmetric matrix"))
     end
     if haskey(d,"domain")
         domain=d["domain"]

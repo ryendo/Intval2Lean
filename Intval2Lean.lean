@@ -2,6 +2,8 @@ import Intval2Lean.ConvolutionKernel
 import Intval2Lean.PackedKernel
 import Intval2Lean.AlternatingPath
 import Intval2Lean.SparseInertia
+import Intval2Lean.MinimizeEigen
+import Intval2Lean.SymmetricMinimum
 import Intval2Lean.SymmetricIntersection
 import Intval2Lean.Panels
 import Intval2Lean.SparseCorrection

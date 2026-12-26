@@ -1,0 +1,16 @@
+operation = "minimal_eigen"
+name = "ThreeSites"
+side = "lower"
+
+[A]
+format = "symmetric_tridiagonal"
+diagonal = [2, 2, 2]
+offdiagonal = [-1, -1]
+
+[prior]
+format = "vector"
+values = [[1,2], [1,2], [1,2]]
+
+[result]
+format = "interval"
+value = 0

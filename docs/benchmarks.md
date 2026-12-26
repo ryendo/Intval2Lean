@@ -55,6 +55,8 @@ The geometry checker imports scalar lemmas directly. Nonnegative dense products 
 
 ## Individual operations
 
+The measurements in this section and the session comparison below predate [minimum diagonal certificates](operations.md#minimum-diagonal-information-for-an-eigenvalue-bound). Re-running the registry now includes the additional `minimal_eigen` fixture.
+
 The operation audit generated **102 certificates covering all 92 public operation IDs**, including aliases. Every certificate passed a separate Lean invocation. The TSV records the operand shapes, source size and elapsed time for each case. Each time here is a single fresh-process observation. The grouped modules also exercise the public batch format. [Individual measurements](../benchmark/operation-times.tsv) · [Exact inputs and coverage check](../benchmark/features.jl)
 
 ```sh

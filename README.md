@@ -14,6 +14,20 @@ lake exe cache get
 lake build
 ```
 
+## Minimize the information needed for an eigenvalue bound
+
+Which diagonal entries need a tighter interval? For any finite real symmetric matrix with rational point or interval data, Intval2Lean can select the smallest set of diagonal endpoints that passes its one-sided test. Lean checks the bound on the smallest eigenvalue for both the submitted matrix and the wider family, and verifies the minimum count.
+
+```julia
+using Intval2Lean
+A = ones(Int,3,3)
+p = minimal_eigen_proof(A; prior=fill((1,2),3), upper=0)
+@assert p.result.retained == [1,2]
+verify(p)
+```
+
+With the first two diagonal entries fixed at 1, the vector $(1,-1,0)$ stays in the kernel for every third entry in $[1,2]$. Run `lake env lean examples/SymmetricMinimum.lean` to [search and verify entirely in Lean](examples/SymmetricMinimum.lean), or try the [dense TOML example](examples/symmetric-minimum.toml). The general search can take exponential time. [Tridiagonal matrices with exact off-diagonal entries](examples/MinimalEigen.lean) use a faster dynamic program. See [the tests, batch reuse and compact export](docs/operations.md#minimum-diagonal-information-for-an-eigenvalue-bound).
+
 ## Example Usage: Verify an interval matrix product
 
 Let $A$ and $B$ be the interval matrices defined by
@@ -693,7 +707,7 @@ Intval2Lean also supports the following interval, linear-algebra, spectral, and 
 
 **Computing environment.** AMD Ryzen 7 H 255, Ubuntu 26.04 LTS (x86-64), Julia 1.10.14 and Lean 4.33.1. Each checker used one logical CPU, one worker and prebuilt dependencies.
 
-For repeated checks, use `verify(proofs)` when all results are ready, or `with_verifier() do session` and `verify(session,p)` as results arrive. On **102 certificates covering all 92 operation IDs**, separate Lean invocations took **271.48 s**, a session reusing imports took **93.29 s**, and one batch took **19.85 s**. Lean checks each proof and audits each certificate’s `result`. A separate regression compared the **178 public theorem declarations** from these examples before and after optimization. Lean checked that each old proof has the new theorem’s type and conversely. [Per-operation measurements and theorem comparisons](docs/benchmarks.md#repeated-checks-across-the-operation-registry)
+For repeated checks, use `verify(proofs)` when all results are ready, or `with_verifier() do session` and `verify(session,p)` as results arrive. The benchmark predates `minimal_eigen`. On **102 certificates covering all 92 operation IDs**, separate Lean invocations took **271.48 s**, a session reusing imports took **93.29 s**, and one batch took **19.85 s**. Lean checks each proof and audits each certificate’s `result`. A separate regression compared the **178 public theorem declarations** from these examples before and after optimization. Lean checked that each old proof has the new theorem’s type and conversely. [Per-operation measurements and theorem comparisons](docs/benchmarks.md#repeated-checks-across-the-operation-registry)
 
 [Full benchmarks and reproducible inputs](docs/benchmarks.md) · [Operation reference](docs/operations.md) · [Slides (PDF)](docs/slides/intval2lean.pdf)
 
